@@ -45,6 +45,7 @@ import zlibAgm from "node:zlib";
 import fsAgm from "node:fs";
 import { createQmsJobs } from "./cotuc/qmsJobs.js";
 import { createTradingCalendarService } from "./tradingCalendar/tradingCalendarService.js";
+import { PUBLISHED_HOLIDAYS } from "./tradingCalendar/vnHolidays.js";
 import { createAdjustedHistory } from "./adjusted/adjustedHistory.js";
 import { createCorporateActions } from "./adjusted/corporateActions.js";
 import { fetchVndEvents } from "./adjusted/vndirectEvents.js";
@@ -90,6 +91,7 @@ import { createElliottLedger } from "./elliott/scenarioLedger.js";
 import { createElliottHistory } from "./elliott/history.js";
 import { createElliottV4Ledger } from "./elliott/v4Ledger.js";
 import { createElliottV5Ledger } from "./elliott/v5Ledger.js";
+import { createElliottStudy } from "./elliott/studyStore.js";
 import { tradingDatesBack, KV as SCANNER_KV } from "./scanner/scannerJobs.js";
 import { marketConfig } from "./config.js";
 import { createEventRadar } from "./news/eventRadar.js";
@@ -248,6 +250,9 @@ export function getMarketRuntime() {
   // Elliott Pro v5 (FEATURE_ELLIOTT_MAP): thư viện cách đếm + sổ ew-scn-v5 / ew-proj-1. Tắt: không tạo, không job, không bảng.
   const elliottV5 = features.elliottMap ? createElliottV5Ledger({ store, history: elliottHistory }) : null;
   if (elliottV5) jobs.elliottV5Ledger = () => elliottV5.run();
+  // Elliott v5.1 (FEATURE_ELLIOTT_STUDY): kho snapshot có phiên bản + sổ giả thuyết. Tắt: không tạo, không job, không tệp.
+  const elliottStudy = features.elliottMap && features.elliottStudy ? createElliottStudy({ store, history: elliottHistory }) : null;
+  if (elliottStudy) jobs.elliottStudy = () => elliottStudy.run();
   jobs.elliottLedger = () => elliottLedger.run();
   // Khi Supabase mở lại: nhập một lần danh mục / hình vẽ / radar cũ, ghép người dùng theo email (chạy tay qua admin).
   jobs.importSupabaseUserData = async () => {
@@ -296,6 +301,7 @@ export function getMarketRuntime() {
     { name: "kqkdEventStudy", at: "19:45", tradingDayOnly: false },
     { name: "seasonMapBuild", at: "03:20", tradingDayOnly: false }, { name: "seasonLedgerTick", at: "20:20", tradingDayOnly: false },
     { name: "cafefHead", at: "20:40", tradingDayOnly: false }, { name: "dividendQuality", at: "20:05", tradingDayOnly: false }, { name: "fmLedger", at: "20:15", tradingDayOnly: false }, { name: "toBuild", at: "20:25", tradingDayOnly: false }, { name: "eliteToShadow", at: "20:35", tradingDayOnly: false }, { name: "hlLedger", at: "20:45", tradingDayOnly: false },
+    ...(readFeatureFlags().taTimeSources ? ["09:20", "10:40", "14:05", "15:25", "19:15"].map((at, i) => ({ name: `corpEventsLight${i + 1}`, at, tradingDayOnly: true })) : []),
     { name: "corpEvents1", at: "07:40", tradingDayOnly: false }, { name: "corpEvents2", at: "12:10", tradingDayOnly: false }, { name: "corpEvents3", at: "17:40", tradingDayOnly: false }, { name: "corpEvents4", at: "21:05", tradingDayOnly: false }, { name: "cafefNight", at: "22:30", tradingDayOnly: false, timeoutMs: 8 * 3_600_000 }, { name: "seasonXBuild", at: "04:10", tradingDayOnly: false }];
   jobs.kqkdRefresh = () => kqkd.refresh({ reason: "job" });
   jobs.kqkdRefreshEvening = () => kqkd.refresh({ reason: "job" });
@@ -320,7 +326,7 @@ export function getMarketRuntime() {
   const corpEvents = createCorpEvents({ dir: process.env.CORP_EVENTS_DIR || pathCe.join(kqkdDir, "corp-events"),
     universe: async () => ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).map((x) => x.ticker),
     isTradingDay: (d) => ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) && !tradingCalendar.isHoliday(d),
-    cafefNews: (t) => cafefAnnounce.news(t), checkTicker: tFlags.timeCoreFix || tFlags.taTimeEvents });
+    cafefNews: (t) => cafefAnnounce.news(t), checkTicker: tFlags.timeCoreFix || tFlags.taTimeEvents, sources: tFlags.taTimeSources });
   corpEventsRef = corpEvents;
   // BL1: nguồn dữ liệu Bộ lọc cổ phiếu (ghép bản quét + KQKD + sự kiện + XD-v1 trên Gateway).
   // BL2: phần tính sẵn của độ bền cổ tức / Lintner / rủi ro giá (BCTC năm + giá điều chỉnh), mỗi tối 20:05.
@@ -346,6 +352,7 @@ export function getMarketRuntime() {
     panelIndexKey: ELITE_KV.index, panelKey: ELITE_KV.panel, pricesOf: (t) => eventStudy.pricesOf(t) });
   jobs.hlLedger = () => hlLedger.tick();
   for (const k of [1, 2, 3, 4]) jobs[`corpEvents${k}`] = () => corpEvents.refresh();
+  for (const k of [1, 2, 3, 4, 5]) jobs[`corpEventsLight${k}`] = () => corpEvents.refreshLight();
   jobs.cafefNight = async () => { const r = await cafefAnnounce.crawl({ until: CA_RULES.phaseB, maxMs: 7 * 3_600_000 }); return r; };
   jobs.seasonXBuild = async () => { const i = seasonX.status().index; if (i && Date.now() - Date.parse(i.builtAt) < 6.5 * 86_400_000) return { skipped: "bản THĂM DÒ chưa quá 6,5 ngày" }; return seasonX.run(); };
   const ledgerBackup = createLedgerBackup({ store });
@@ -367,7 +374,7 @@ export function getMarketRuntime() {
     hub.bookObserver = bookAggregator.observe;
     jobs.pruneBookMinutes = () => pruneBookMinutes(store, { today: new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) });
   }
-  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...(features.flowLedger ? FLOW_LEDGER_SCHEDULE : []), ...(features.flowBand ? FLOW_BAND_SCHEDULE : []), ...(bookAggregator ? [{ name: "pruneBookMinutes", at: "03:40", tradingDayOnly: false }] : []), ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...(finder && features.finderWatch ? finderSchedule : []), ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, ...(elliottV5 ? [{ name: "elliottV5Ledger", at: "16:25", tradingDayOnly: true }] : []), { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
+  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...(features.flowLedger ? FLOW_LEDGER_SCHEDULE : []), ...(features.flowBand ? FLOW_BAND_SCHEDULE : []), ...(bookAggregator ? [{ name: "pruneBookMinutes", at: "03:40", tradingDayOnly: false }] : []), ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...(finder && features.finderWatch ? finderSchedule : []), ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, ...(elliottV5 ? [{ name: "elliottV5Ledger", at: "16:25", tradingDayOnly: true }] : []), ...(elliottStudy ? [{ name: "elliottStudy", at: "16:45", tradingDayOnly: true }] : []), { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
 
   // Ghi dòng lệnh Lee–Ready theo phút vào store mỗi phút (bền vững qua khởi động lại khi MARKET_STORE=supabase).
   const tickRecorder = createTickRecorder({ hub, store });
@@ -378,16 +385,17 @@ export function getMarketRuntime() {
   const cotucScanner = createCotucScanner({ store, callJob: qmsJobs.call });
 
   // Lịch giao dịch tự vận hành: quan sát phiên VN-Index thật (10 năm) > MARKET_HOLIDAYS > quy tắc âm lịch/BLLĐ.
+  const officialDays = new Set([...PUBLISHED_HOLIDAYS, ...marketConfig().holidays]);
   const tradingCalendar = createTradingCalendarService({
     loadSessionDates: async () => (await createAdjustedHistory({ service, store }).get("VNINDEX", { years: 10 })).bars.map((b) => b.date),
-    official: () => marketConfig().holidays,
+    official: () => officialDays,
   });
   setHolidayProvider(tradingCalendar.isHoliday);
   tradingCalendar.start();
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { finder, elliottHistory, elliottV4, elliottV5, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, quantRisk, quantAnomaly, quantRank, quantAnom2, quantRisk2, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { finder, elliottHistory, elliottV4, elliottV5, elliottStudy, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, quantRisk, quantAnomaly, quantRank, quantAnom2, quantRisk2, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 

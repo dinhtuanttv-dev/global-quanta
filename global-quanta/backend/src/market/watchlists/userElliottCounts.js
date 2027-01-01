@@ -32,11 +32,24 @@ export function normalizeCountKey(rawSymbol, rawTf) {
 
 const str = (v, n) => String(v ?? "").slice(0, n);
 
-function sanitizeVersion(v) {
-  if (!v || typeof v !== "object") return null;
-  const id = str(v.id, 60).replace(/[^A-Za-z0-9_-]/g, "");
-  if (!id) return null;
-  const points = (Array.isArray(v.points) ? v.points : []).slice(0, MAX_POINTS).map((p) => {
+const MAX_SUBS = 40;
+/** EW-58: cấu trúc con [{ parent, leg, degree, pattern, points }]. parent 0 = gốc, i = subs[i − 1], luôn đứng trước con. null = dữ liệu sai. */
+function sanitizeSubs(raw, root) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw) || raw.length > MAX_SUBS) return null;
+  const out = [];
+  for (const s of raw) {
+    const parent = s?.parent, leg = s?.leg, up = parent === 0 ? root : out[parent - 1]?.points;
+    const points = sanitizePoints(s?.points, 6);
+    if (!Number.isInteger(parent) || !Number.isInteger(leg) || leg < 1 || !up?.[leg - 1] || !points || points[0].date !== up[leg - 1].date) return null;
+    if (out.some((o) => o.parent === parent && o.leg === leg)) return null;
+    out.push({ parent, leg, degree: str(s.degree, 20) || null, pattern: PATTERN_TAGS.has(s.pattern) ? s.pattern : null, points });
+  }
+  return out;
+}
+
+function sanitizePoints(raw, max) {
+  const points = (Array.isArray(raw) ? raw : []).slice(0, max).map((p) => {
     if (!p || typeof p !== "object") return null;
     const date = String(p.date ?? "");
     const price = Number(p.price);
@@ -46,6 +59,16 @@ function sanitizeVersion(v) {
   });
   if (points.length < 2 || points.some((p) => !p)) return null;
   for (let k = 1; k < points.length; k++) if (points[k].date < points[k - 1].date) return null; // thời gian tăng dần
+  return points;
+}
+
+function sanitizeVersion(v) {
+  if (!v || typeof v !== "object") return null;
+  const id = str(v.id, 60).replace(/[^A-Za-z0-9_-]/g, "");
+  if (!id) return null;
+  const points = sanitizePoints(v.points, MAX_POINTS);
+  const subs = points && sanitizeSubs(v.subs, points);
+  if (!points || !subs) return null;
   const status = STATUSES.has(v.status) ? v.status : "user_edited";
   const pattern = PATTERN_TAGS.has(v.pattern) ? v.pattern : null;
   const basedOn = v.basedOn && typeof v.basedOn === "object"
@@ -53,7 +76,7 @@ function sanitizeVersion(v) {
     : { source: "manual", asOf: null, rank: null };
   const violations = (Array.isArray(v.violations) ? v.violations : []).slice(0, 8).map((x) => str(x, 200));
   const createdAt = ISO_RE.test(String(v.createdAt ?? "")) ? String(v.createdAt) : new Date().toISOString();
-  return { id, createdAt, status, points, degree: str(v.degree, 20) || null, pattern, note: str(v.note, 500), basedOn, violations };
+  return { id, createdAt, status, points, degree: str(v.degree, 20) || null, pattern, note: str(v.note, 500), basedOn, violations, ...(subs.length ? { subs } : {}) };
 }
 
 /** Chuẩn hoá tài liệu; phiên bản lỗi bị bỏ; giữ tối đa 20 phiên bản mới nhất. */

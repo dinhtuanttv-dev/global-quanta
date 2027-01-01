@@ -10,7 +10,7 @@ import { fetchGatewayHolidays, makeVnTradingCalendar, ruleHolidaySet, type Gatew
 import { getMarketGateway } from "../../../../config/marketGateway";
 import { vnClock } from "../../../../lib/time-center/timeContext";
 import { buildLanes, type LaneTf } from "../../../../lib/ta-command-center/timeEvents/lanes";
-import { buildTimeEvents, day, parsePrice, readEntry, readLot, shift, upcoming, type SessionCalendar } from "../../../../lib/ta-command-center/timeEvents/model";
+import { anchorFor, buildTimeEvents, day, parsePrice, readEntry, readLot, refMoved, shift, stopState, upcoming, type PriceCheck, type SessionCalendar } from "../../../../lib/ta-command-center/timeEvents/model";
 import { ZONE_PROOF, pastDividends, pctText, readZone, sectorLine, type PriceZone, type SectorContext } from "../../../../lib/ta-command-center/timeEvents/extras";
 import { fetchMarketJson } from "../../../../services/marketDataClient";
 import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartManager";
@@ -23,6 +23,7 @@ import { readPlan, type ToDoc } from "../../../../lib/ta-command-center/timeEven
 import { useGatewayBuyTimeline } from "../../../../hooks/useGatewayBuyTimeline";
 import OnChart, { ColorLegend, type Tab } from "./OnChart";
 import { sayEntry, sayLot, type Say } from "../../../../lib/ta-command-center/timeEvents/say";
+import { mergeEvents } from "../../../../lib/ta-command-center/timeEvents/sources";
 import { STORE_KEY, parseStore, type Store, type Strip } from "./store";
 import "./timeEvents.css";
 
@@ -47,21 +48,25 @@ function YearDots({ years, limit, mid, picked, onPick, title }: { years: SeasonY
 export interface TimeEventsPanelProps { ticker: string; exchange: string | null; isIndex: boolean; /** Nến ngày. */ daily: OhlcvBar[]; /** Nến đang vẽ trên chart. */ chartBars: OhlcvBar[]; timeframe: string; now: number; tv: TVChartManager | null; compact: boolean; onRoom: (bars: number) => void; onClose: () => void;
   /** T-293 (cờ taTimeContext): dải ngành + thẻ lịch sử. */ context?: boolean; /** T-294 (cờ taTimeZone): vùng giá THĂM DÒ. */ zone?: boolean; /** Nến ngày VN-Index, cho thẻ lịch sử. */ bench?: OhlcvBar[] | null; /** Chuỗi giá đã điều chỉnh cộng dồn. */ adjusted?: boolean; /** T-297 (cờ taTimeSeason): dải Mùa vụ, thẻ từng năm, vạch nghỉ Tết. */ season?: boolean;
   /** T-302 (cờ dilutionV2): cổ phiếu mới trên làn "Quyền và tiền". */ shares?: boolean; /** T-303 (cờ taTimePlan): Timeline điểm mua trên làn "Nếu mua phiên này". */ plan?: boolean;
-  /** T-306/T-307 (cờ taTimeOnchart): bỏ bảng, câu và thẻ nằm trên chart. `stage` = khung chứa chart. */ onChart?: boolean; stage?: HTMLElement | null; layoutKey?: string; /** Đang vẽ hình: bấm chart không ghim phiên. */ drawing?: boolean }
+  /** T-306/T-307 (cờ taTimeOnchart): bỏ bảng, câu và thẻ nằm trên chart. `stage` = khung chứa chart. */ onChart?: boolean; stage?: HTMLElement | null; layoutKey?: string; /** Đang vẽ hình: bấm chart không ghim phiên. */ drawing?: boolean;
+  /** T-312 (cờ taTimeRefine, cần onChart): kiểm gốc giá, câu ngắn, % cổ tức, hạn mua cuối, lịch quyền tự hỏi lại. */ refine?: boolean; /** T-314 (cờ taTimeSources, cần refine): quyền mới chỉ CafeF có, tin công bố trong ngày, nhãn cảnh báo. */ sources?: boolean; /** Loại chuỗi giá đang vẽ. */ basis?: string | null; /** Giá tham chiếu trên bảng giá. */ refPrice?: number | null }
 
-export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, chartBars, timeframe, now, tv, compact, onRoom, onClose, context = false, zone = false, bench = null, adjusted = false, season = false, shares = false, plan = false, onChart = false, stage = null, layoutKey = "", drawing = false }: TimeEventsPanelProps) {
+export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, chartBars, timeframe, now, tv, compact, onRoom, onClose, context = false, zone = false, bench = null, adjusted = false, season = false, shares = false, plan = false, onChart = false, stage = null, layoutKey = "", drawing = false, refine = false, sources = false, basis = null, refPrice = null }: TimeEventsPanelProps) {
+  const fix = refine && onChart, src = fix && sources;
   const [store, setStore] = useState<Store>(readStore), [hover, setHover] = useState<string | null>(null), [pin, setPin] = useState<string | null>(null), [stopText, setStopText] = useState(""), [card, setCard] = useState<"" | "past" | "years">(""), [dot, setDot] = useState<SeasonYear | null>(null), [far, setFar] = useState(false), [tab, setTab] = useState<Tab | null>(null), [clear, setClear] = useState(0), openRef = useRef(false), drew = useRef(0);
   // Nét vẽ xong ở lần bấm cuối thì chart vẫn nhận cú bấm đó: chừa 400 ms sau khi thôi vẽ.
   useEffect(() => { if (!drawing) return; drew.current = Infinity; return () => { drew.current = Date.now() + 400; }; }, [drawing]);
   const save = useCallback((f: (s: Store) => Store) => setStore((s) => { const n = f(s); try { window.localStorage.setItem(STORE_KEY, JSON.stringify(n)); } catch { /* bộ nhớ bị chặn: chỉ mất phần nhớ */ } return n; }), []);
   const clock = vnClock(now), today = clock.date, minute = clock.minute, year = Number(today.slice(0, 4)), gateway = getMarketGateway();
-  const corp = useCorpEventsTickerState(isIndex ? null : ticker), kqkd = useKqkdCalendar(!isIndex);
+  const corp = useCorpEventsTickerState(isIndex ? null : ticker, fix), kqkd = useKqkdCalendar(!isIndex);
   const hol = useSWR<GatewayHolidays | null>(isIndex || !gateway.enabled ? null : ["time-events-holidays", gateway.baseUrl, year], () => fetchGatewayHolidays(gateway.baseUrl, `${year - 4}-01-01`, `${year + 1}-12-31`), { revalidateOnFocus: false, dedupingInterval: 6 * 3600_000 });
   const cal = useMemo(() => sessionCalendar(hol.data ?? null), [hol.data]);
   // Trong giờ `now` nhảy liên tục; mô hình chỉ phụ thuộc ngày và việc đã qua giờ khớp hay chưa.
   const late = minute >= 900 ? 900 : minute >= 885 ? 885 : minute >= 780 ? 780 : 0, traded = daily[daily.length - 1]?.date.slice(0, 10) ?? null;
-  const events = corp.data?.ticker === ticker ? corp.data.events : null;
-  const m = useMemo(() => buildTimeEvents({ ticker, today, minute: late, exchange, traded, events, corpError: corp.error, kqkd: kqkd.data, kqkdError: kqkd.error, cal }), [ticker, today, late, exchange, traded, events, corp.error, kqkd.data, kqkd.error, cal]);
+  const mine = corp.data?.ticker === ticker ? corp.data : null, extraEv = src ? mine?.more : undefined, events = useMemo(() => (mine ? mergeEvents(ticker, mine.events, extraEv) : null), [mine, extraEv, ticker]);
+  const m = useMemo(() => buildTimeEvents({ ticker, today, minute: late, exchange, traded, events, corpError: corp.error, kqkd: kqkd.data, kqkdError: kqkd.error, cal, refine: fix, sources: src }), [ticker, today, late, exchange, traded, events, corp.error, kqkd.data, kqkd.error, cal, fix, src]);
+  // Kho nạp bốn lượt mỗi ngày, cách nhau tối đa khoảng 10 giờ 30; quá 12 giờ là đã lỡ lượt.
+  const loaded = fix && events ? Date.parse(extraEv?.at ?? corp.data?.fetchedAt ?? "") : NaN, stale = now - loaded > 12 * 3600_000, loadedAt = Number.isFinite(loaded) ? vnClock(loaded) : null;
 
   const tf: LaneTf | null = isIndex ? null : timeframe === "D" ? "D" : timeframe === "W" ? "W" : null, mode = store.mode, lot = store.lots[ticker] ?? null;
   const sel = tf === "D" && mode === "entry" ? pin ?? hover : null, buy = lot?.buy ?? null;
@@ -84,8 +89,13 @@ export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, char
   const buyTl = useGatewayBuyTimeline(planOn), to = useSWR<ToDoc>(planOn && gateway.enabled ? `div-runup:${ticker}` : null, () => fetchMarketJson(`/api/corp-events/to/ticker/${encodeURIComponent(ticker)}`), once).data;
   const pr = useMemo(() => (planOn && buyTl.data ? readPlan(m, buyTl.data.rows, to?.ticker === ticker ? to.events ?? [] : [], compact) : null), [planOn, buyTl.data, to, m, ticker, compact]);
   const rail = tf === "D" ? pr?.rail ?? (far ? pr?.far ?? null : null) : null, lines = store.lines;
-  const v2 = useMemo(() => (onChart ? { clear, stop: lot?.stop ?? null } : null), [onChart, clear, lot?.stop]);
-  const extra = useMemo(() => ({ v2, lines, issues, rail, season: sea?.cells ?? null, tet, sector: sector?.sector && !sector.hidden && sector.dataAsOf && strip === "sector" ? { name: sector.sector.name, state: sector.state, asOf: sector.dataAsOf, zones: sector.zones } : null, zone: bx }), [sector, strip, boxKey, sea, tet, lines, issues, rail, v2]); // eslint-disable-line react-hooks/exhaustive-deps
+  // T-312: chỉ tin giá tham chiếu từ 09:15 của ngày có phiên, lúc bảng giá chắc chắn đã sang phiên mới.
+  const ref = fix && minute >= 555 && cal.isTradingDay(Date.parse(`${today}T00:00:00Z`) / 864e5) ? refPrice : null;
+  const check = useMemo<PriceCheck | null>(() => (fix ? { basis, bars: daily, ref, exchange, issues } : null), [fix, basis, daily, ref, exchange, issues]);
+  const state = fix && lot && !m.missing.corp?.startsWith("Đang tải") ? stopState(m, lot, check)?.kind : null, old = state === "passed" || state === "moved";
+  const v2 = useMemo(() => (onChart ? { clear, stop: lot?.stop ?? null, ...(old ? { old } : {}) } : null), [onChart, clear, lot?.stop, old]);
+  const price = fix ? lastBar?.close ?? null : null;
+  const extra = useMemo(() => ({ ...(fix ? { price, stale } : {}), v2, lines, issues, rail, season: sea?.cells ?? null, tet, sector: sector?.sector && !sector.hidden && sector.dataAsOf && strip === "sector" ? { name: sector.sector.name, state: sector.state, asOf: sector.dataAsOf, zones: sector.zones } : null, zone: bx }), [sector, strip, boxKey, sea, tet, lines, issues, rail, v2, fix, price, stale]); // eslint-disable-line react-hooks/exhaustive-deps
   const lanes = useMemo(() => (tf && dates.length ? buildLanes(m, dates, tf, { mode, sel, buy, compact, pinned: pin !== null }, extra) : null), [m, dates, tf, mode, sel, buy, compact, extra, pin]);
   useEffect(() => { tv?.setTimeLanes(lanes); }, [tv, lanes]);
   useEffect(() => () => tv?.setTimeLanes(null), [tv]);
@@ -111,12 +121,16 @@ export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, char
   useEffect(() => { if (!pin) return; const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !openRef.current) { setPin(null); setHover(null); } }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [pin]);
 
   const last = useMemo(() => { for (let i = daily.length - 1; i >= 0; i--) if (daily[i].date < today || (daily[i].date === today && minute >= 900)) return { date: daily[i].date, close: daily[i].close }; return null; }, [daily, today, minute >= 900]); // eslint-disable-line react-hooks/exhaustive-deps
-  const read = mode === "hold" && lot ? readLot(m, lot, last, onChart) : mode === "hold" ? null : readEntry(m, sel ?? m.next), list = useMemo(() => upcoming(m, shareUpcoming(m, issues)), [m, issues]);
+  const read = mode === "hold" && lot ? readLot(m, lot, last, onChart, check) : mode === "hold" ? null : readEntry(m, sel ?? m.next), list = useMemo(() => upcoming(m, shareUpcoming(m, issues), fix ? { entry: mode === "entry", price } : {}), [m, issues, fix, mode, price]);
+  // Giá tham chiếu chỉ tố cáo việc đổi gốc trong đúng một phiên, nên thấy thì ghi lại cho tới khi người dùng nhập lại mức sai.
+  const seenMove = Boolean(check && lot?.stop && !lot.moved && lot.setAt < today && refMoved(m, check));
+  useEffect(() => { if (seenMove) save((s) => { const l = s.lots[ticker]; return l?.stop && !l.moved ? { ...s, lots: { ...s.lots, [ticker]: { ...l, moved: today } } } : s; }); }, [seenMove, ticker, today, save]);
   const newNote = read && (mode === "entry" || lot) ? shareNote(m, issues, { at: sel ?? m.next, buy: mode === "hold" ? lot?.buy ?? null : null }) : "";
   const days = useMemo(() => { const out = daily.slice(-60).map((b) => b.date.slice(0, 10)).reverse(); if (m.next === today && out[0] !== today) out.unshift(today); if (lot && !out.includes(lot.buy)) out.push(lot.buy); return out; }, [daily, m.next, today, lot]);
   const past = useMemo(() => (context && adjusted && bench?.length ? pastDividends(m, daily, bench) : []), [context, adjusted, bench, m, daily]), top = Math.max(0.04, ...past.flatMap((p) => [Math.abs(p.pre ?? 0), Math.abs(p.post ?? 0)]));
   const showZone = zr && (!sel || sel === m.next) ? zr : null;
-  const setLot = (p: { buy?: string; stop?: number | null }) => save((s) => { const old = s.lots[ticker], b = p.buy ?? old?.buy; if (!b) return s; return { ...s, lots: { ...s.lots, [ticker]: { buy: b, stop: p.stop !== undefined ? p.stop : old?.stop ?? null, setAt: p.stop !== undefined ? today : old?.setAt ?? today } } }; });
+  const anchor = fix ? anchorFor(m, last, check) : null;
+  const setLot = (p: { buy?: string; stop?: number | null }) => save((s) => { const old = s.lots[ticker], b = p.buy ?? old?.buy; if (!b) return s; return { ...s, lots: { ...s.lots, [ticker]: { buy: b, stop: p.stop !== undefined ? p.stop : old?.stop ?? null, setAt: p.stop !== undefined ? today : old?.setAt ?? today, ...(!fix ? {} : p.stop === undefined ? { ...(old?.at ? { at: old.at } : {}), ...(old?.moved ? { moved: old.moved } : {}) } : p.stop && anchor ? { at: anchor } : {}) } } }; });
   const who = (k: Store["mode"], t: string) => <button type="button" className="ws-btn" aria-pressed={mode === k} onClick={() => save((s) => ({ ...s, mode: k }))} data-te-mode={k}>{t}</button>;
 
   const lotForm = mode === "hold" && <div className="tev-lot">
@@ -155,7 +169,7 @@ export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, char
         {showZone || bx ? <dl><dt>Vùng giá</dt><dd data-testid="time-events-zone">{showZone && <>{showZone.chip.text}. {showZone.note} </>}{bx && ZONE_PROOF}</dd></dl> : zone && adjusted && mode === "entry" && pz.error && !pz.data ? <dl><dt>Vùng giá</dt><dd>Không tải được vùng giá.</dd></dl> : null}
         {planOn && (pr?.line || buyTl.error) && <dl><dt>Timeline</dt><dd data-testid="time-events-plan">{pr?.line.replace(/^Timeline: (.)/, (_, c: string) => c.toUpperCase()) || "Không tải được Timeline điểm mua."}{tf === "D" && pr?.far && <button type="button" className="tev2-txt" aria-pressed={far} onClick={() => setFar((v) => !v)} data-testid="time-events-plan-view">{far ? "Ẩn trên chart" : "Xem trên chart"}</button>}</dd></dl>}
       </>}
-      {!isIndex && tab === "events" && <>{list.length > 0 ? <ul className="tev2-list" aria-label="Các mốc sắp tới" data-testid="time-events-next">{list.map((u) => <li key={u.key}><b>{u.title}</b><span>{u.sub}</span></li>)}</ul> : <p>Chưa ghi nhận mốc nào sắp tới.{retry}</p>}{context && pastBtn && <div>{pastBtn}</div>}{pastCard}</>}
+      {!isIndex && tab === "events" && <>{list.length > 0 ? <ul className="tev2-list" aria-label="Các mốc sắp tới" data-testid="time-events-next">{list.map((u) => <li key={u.key}><b>{u.title}</b><span>{u.sub}</span></li>)}</ul> : <p>Chưa ghi nhận mốc nào sắp tới.{retry}</p>}{loadedAt && <p data-testid="time-events-loaded">Lịch quyền cập nhật {String(Math.floor(loadedAt.minute / 60)).padStart(2, "0")}:{String(loadedAt.minute % 60).padStart(2, "0")} ngày {day(loadedAt.date)}{stale ? ", có thể chưa mới" : ""}.</p>}{context && pastBtn && <div>{pastBtn}</div>}{pastCard}</>}
       {!isIndex && tab === "lot" && <><div className="tev2-row">{modes}</div>{mode === "hold" ? <><p className="tev2-main">{read ? read.main : "Nhập ngày mua để biết hàng về lúc nào và phiên nào cần quyết."}{retry}</p>{read?.note && <p>{read.note}</p>}{newNote && <p>{newNote}</p>}{lotForm}</> : <p>Chọn Đang giữ để nhập ngày mua và mức sai. Chỉ báo nhắc khi giá đóng cửa dưới mức sai và khi tới phiên cuối còn quyền.</p>}</>}
       {!isIndex && tab === "context" && <>{stripPick}{context && sectorEl}{seasonLineEl}{yearsCard}{compact && card === "years" && years.length > 0 && <span className="tev2-step"><button type="button" aria-label="Năm trước" onClick={() => nextYear(-1)}>‹</button><b>{dot?.year ?? "Năm"}</b><button type="button" aria-label="Năm sau" onClick={() => nextYear(1)}>›</button></span>}{!season && !context && <p>Chưa có bối cảnh ngành và mùa vụ.</p>}</>}
       {tab === "more" && <>

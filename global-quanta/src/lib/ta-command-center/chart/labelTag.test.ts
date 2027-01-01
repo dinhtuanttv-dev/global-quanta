@@ -36,3 +36,8 @@ it("ring.dy dời vòng theo px; không có dy thì đúng giá", () => {
   const y = (dy?: number) => draw([{ kind: "ring", t: "2026-01-05", price: 50, color: "#fff", ...(dy == null ? {} : { dy }) }]).find((x) => x[0] === "arc")![2];
   expect([y(), y(12)]).toEqual([50, 62]);
 });
+it("EW-56: cột nhãn sóng vẽ giữa nến, ngoặc theo bậc", () => {
+  const c = draw([{ kind: "pivots", t: "2026-01-05", side: "H", price: 100, rows: [{ text: "3", frame: "paren", color: "#fff", rank: 3, size: 12 }] }]).find((x) => x[0] === "fillText:(3)");
+  expect(c).toBeDefined();
+  expect(Math.abs(Number(c![1]) - 40)).toBeLessThanOrEqual(1);
+});

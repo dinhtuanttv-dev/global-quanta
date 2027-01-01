@@ -29,10 +29,16 @@ export interface V4Row {
   invalidation: V4Level | null;
   targets: V4Target[];
 }
-export interface V4Card { id: "primary" | "alt1" | "alt2"; weight: number; text: string; invalidation: V4Level | null }
+export interface V4Card { id: "primary" | "alt1" | "alt2"; /** Bộ v5.3 chỉ có thứ hạng: để 0, không hiển thị. */ weight: number; text: string; invalidation: V4Level | null; /** v5.3: id, hạng thật của máy (null = ngoài ba hạng đầu, chỉ còn do ghim) và có đang ghim không. */ countId?: string; rank?: number | null; pinned?: boolean }
 export interface V4Label { time: string; price: number; type: "H" | "L"; degree: Degree; level: number; token: Token; text: string }
+/** EW-56: một sóng có hai đầu mút; `open` = điểm cuối còn có thể dời (đang chạy hoặc cực trị chưa xác nhận). */
+export interface V4Wave { degree: Degree; token: Token; dir: 1 | -1; start: { time: string; price: number }; end: { time: string; price: number }; complete: boolean; open: boolean; /** Số khoảng nến Ngày từ đầu tới cuối sóng (sóng đang chạy: tới nến mới nhất). */ bars: number; /** Thời gian so với sóng tham chiếu (2/1, 3/1, 4/2, 5/1, B/A, C/A…); null = không có mẫu số. */ ratio: { of: Token; x: number } | null }
 export interface V4Model {
+  /** Chỉ có ở mô hình v5.3: mọi sóng của cây, bậc lớn trước. */
+  waves?: V4Wave[];
   version: string;
+  /** EW-55: dựng từ cách đếm v5.3 (một kết quả cho mọi nơi). */
+  official?: true;
   asOf: string;
   startDate: string;
   barCount: number;
@@ -72,6 +78,8 @@ export function invalidationOf(n: WaveNode): V4Level | null {
       : { price: P[1].price, side: side(d), text: `sóng 4 không lấn vùng giá sóng 1` };
     return { price: P[4].price, side: side(d), text: `sóng 5 không về quá điểm kết thúc sóng 4` };
   }
+  // EW-51: tam giác mở rộng ĐÒI C, D, E vượt đầu sóng trước; tam giác chạy ĐÒI B vượt gốc A -> các mức dưới đây không phải mốc vô hiệu của chúng.
+  if ((n.pattern === "ETR" && k >= 1) || (n.pattern === "RTR" && k <= 1)) return null;
   const tri = n.pattern === "TR" || n.pattern === "RTR" || n.pattern === "ETR";
   if (tri && k >= 3) { const cd = n.children[k].dir; return { price: P[k - 1].price, side: cd > 0 ? "above" : "below", text: `sóng ${lb[k] ?? ""} (tam giác) không vượt điểm kết thúc sóng ${lb[k - 2] ?? ""}` }; }
   if (k <= 1) {

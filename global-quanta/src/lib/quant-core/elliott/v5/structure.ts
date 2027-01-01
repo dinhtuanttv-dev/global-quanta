@@ -16,7 +16,7 @@ export function toStruct(n: WaveNode, degreeOf: (level: number) => Degree, label
   const kids = n.kind === "motive" || n.kind === "corrective" ? n.children : [];
   return {
     level: n.level, degree: degreeOf(n.level), kind: n.kind === "orphan" ? "leg" : n.kind, pattern: n.pattern, label, token: tokenOf(label),
-    dir: n.dir, start: pt(n.start), end: pt(n.end), complete: n.complete,
+    dir: n.dir, start: pt(n.start), end: pt(n.end), complete: n.complete, ...(n.provisional || n.end.confirmed === false ? { provisional: true as const } : {}),
     children: kids.map((c, k) => toStruct(c, degreeOf, n.childLabels[k] ?? "")),
   };
 }

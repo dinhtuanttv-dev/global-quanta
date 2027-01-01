@@ -4,8 +4,13 @@
 //   Giá của bản đồ theo lịch sử dài (nghìn đồng) -> nhân `px` (v4PriceUnit); px không khớp thì nơi gọi KHÔNG vẽ.
 //   MÔ TẢ · chưa kiểm định: đường chiếu là hình học minh hoạ, không phải dự báo đã kiểm định.
 import { nextWaveSpec, pointsOf, positionPath, projectBand, type StructNode, type WaveCount } from "../../quant-core/elliott/v5";
+import { fmtPrice } from "../../quant-core/elliott/price";
 import type { OhlcvBar } from "../types";
 import { barDateAt } from "./elliottV4Scene";
+import type { Token } from "../../quant-core/elliott/eval/gold";
+import { token55 } from "../../quant-core/elliott/v52/official";
+import { DEGREE_ORDER, INVALID_INK, TARGET_INK } from "../../quant-core/elliott/waveStyle";
+import { waveLabelItems } from "./elliottStdScene";
 import { GQ_COLORS, rgba, type SceneItem } from "./scene";
 
 export interface MapLayerShow { labels: boolean; proj: boolean; inv: boolean; band: boolean }
@@ -21,9 +26,9 @@ export const mapLayersAny = (s: MapLayerShow) => s.labels || s.proj || s.inv || 
 
 export interface MapProjection { id: string; workStart: string; steps: { wave: string; price: number; ratio: number }[] }
 /** Dữ liệu thẻ Bản đồ đẩy lên chart. null = không vẽ gì. */
-export interface MapOverlay { count: WaveCount; projections: MapProjection[]; show: MapLayerShow; /** hệ số đổi giá lịch sử dài -> biểu đồ (v4PriceUnit) */ px: number }
+export interface MapOverlay { count: WaveCount; projections: MapProjection[]; show: MapLayerShow; /** hệ số đổi giá lịch sử dài -> biểu đồ (v4PriceUnit) */ px: number; /** EW-56: ký hiệu, màu, cột nhãn theo quy chuẩn chung. */ std?: true }
 
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 const DAY = 86_400_000;
 const day = (t: string) => String(t).slice(0, 10);
 
@@ -43,13 +48,16 @@ export function elliottMapItems(o: MapOverlay | null, bars: OhlcvBar[]): SceneIt
   const first = bars[0].date, last = bars[bars.length - 1];
   const msPerBar = (Date.parse(last.date) - Date.parse(first)) / (bars.length - 1);
   const path = positionPath(o.count.structure);
-  const red = GQ_COLORS.bear;
+  const red = o.std ? INVALID_INK : GQ_COLORS.bear, proj = o.std ? TARGET_INK : GQ_COLORS.amber;
   if (o.show.inv && o.count.hardInvalidation) {
     const h = o.count.hardInvalidation;
-    out.push({ kind: "hline", t1: barDateAt(bars, day(o.count.structure.start.time)) ?? first, t2: null, price: h.price * px, color: rgba(red, 0.8), width: 1.5,
+    out.push({ kind: "hline", t1: barDateAt(bars, day(o.count.structure.start.time)) ?? first, t2: null, price: h.price * px, color: rgba(red, 0.8), width: 1.5, ...(o.std ? { labelAlign: "view" as const } : {}),
       label: { text: `Mức vô hiệu cứng của cách đếm · ${h.side === "below" ? "thủng" : "vượt"} ${fmt(h.price * px)}`, color: red, priority: 66 } });
   }
-  if (o.show.labels) {
+  if (o.show.labels && o.std) {
+    const waves = path.flatMap((n) => n.children.filter((c) => c.token).map((c) => ({ degree: c.degree, token: token55(n.pattern, c.token!) as Token, dir: c.dir, start: c.start, end: c.end, complete: c.complete, open: !c.complete || c.provisional === true, bars: 0, ratio: null })));
+    out.push(...waveLabelItems({ waves }, bars, DEGREE_ORDER, px));
+  } else if (o.show.labels) {
     const seen = new Set<string>();
     for (const n of path) {
       const pts = pointsOf(n);
@@ -68,7 +76,7 @@ export function elliottMapItems(o: MapOverlay | null, bars: OhlcvBar[]): SceneIt
     const pb = work ? projectBand(work) : null;
     if (pb) {
       out.push({ kind: "zone", t1: last.date, t2: null, top: Math.max(pb.p25, pb.p75) * px, bottom: Math.min(pb.p25, pb.p75) * px, fill: rgba(GQ_COLORS.cyan, 0.12), stroke: rgba(GQ_COLORS.cyan, 0.5), dash: [3, 3],
-        label: { text: `Sóng ${pb.spec.token}: dải VN 25–75% ${fmt(Math.min(pb.p25, pb.p75) * px)}–${fmt(Math.max(pb.p25, pb.p75) * px)}`, color: GQ_COLORS.cyan, priority: 60 } });
+        label: { text: `Sóng ${o.std ? token55(work!.pattern, pb.spec.token) : pb.spec.token}: dải VN 25–75% ${fmt(Math.min(pb.p25, pb.p75) * px)}–${fmt(Math.max(pb.p25, pb.p75) * px)}`, color: GQ_COLORS.cyan, priority: 60 } });
     }
   }
   if (o.show.proj && msPerBar > 0) {
@@ -78,8 +86,8 @@ export function elliottMapItems(o: MapOverlay | null, bars: OhlcvBar[]): SceneIt
       const k = stepBars(work, msPerBar);
       const pts = [{ k: 0, price: last.close }, ...p.steps.map((s, i) => ({ k: k * (i + 1), price: s.price * px }))];
       const end = p.steps[p.steps.length - 1];
-      out.push({ kind: "future", from: last.date, points: pts, color: rgba(GQ_COLORS.amber, 0.9), width: 1.5, dash: [6, 3], arrow: true,
-        label: { text: `Chiếu ${p.steps.map((s) => `${s.wave} ${s.ratio.toFixed(2).replace(".", ",")}×`).join(" → ")} → ${fmt(end.price * px)}`, color: GQ_COLORS.amber, priority: 61 } });
+      out.push({ kind: "future", from: last.date, points: pts, color: rgba(proj, 0.9), width: 1.5, dash: [6, 3], arrow: true,
+        label: { text: `Chiếu ${p.steps.map((s) => `${s.wave} ${s.ratio.toFixed(2).replace(".", ",")}×`).join(" → ")} → ${fmt(end.price * px)}`, color: proj, priority: 61 } });
     }
   }
   return out;

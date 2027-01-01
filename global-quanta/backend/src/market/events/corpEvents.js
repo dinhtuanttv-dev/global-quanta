@@ -181,3 +181,44 @@ export function dividendPlanNews(rows, since) {
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
+
+/**
+ * T-314 — đọc MỌI quyền trong một tiêu đề GDKHQ của CafeF ("VSC: 5.1.2027, ngày GDKHQ nhận cổ tức bằng cp (tỷ lệ 20:1), bán ưu đãi (tỷ lệ 2:1)").
+ * Trả { ex, rights: [{ cat, cash, ratio, price }] }; ratio = % cổ phiếu thêm. Ngày gõ sai (không tồn tại, trước ngày đăng, xa hơn 60 ngày) -> null, không đoán.
+ */
+export function cafefTitleRights(t, reported, title) {
+  const s = strip(title).trim(), at = s.search(/gdkhq|khong huong quyen/);
+  if (at < 0 || !s.startsWith(`${t.toLowerCase()}:`) || /(huy |dieu chinh|dinh chinh)/.test(s)) return null;
+  const ex = datesInTitle(String(title).slice(0, at + 4))[0]; if (!ex || ex < reported || ex > addDays(reported, 60)) return null;
+  const body = s.slice(at), N = "\\d+(?:[.,]\\d+)*", rights = []; let from = 0;
+  for (const m of body.matchAll(new RegExp(`(?:ty le\\s*|\\(\\s*)(${N})\\s*:\\s*(${N})|ty le\\s*(${N})\\s*%|(${N})\\s*d(?:ong)?\\s*/?\\s*cp`, "g"))) {
+    const seg = body.slice(from, m.index); from = m.index + m[0].length;
+    if (m[4]) {
+      const v = vnAmount(m[4]); if (!(v > 0)) continue;
+      if (/gia\s*\(?\s*$/.test(seg)) { const r = rights.findLast((x) => x.cat === "RIGHTS"); if (r) r.price = v; } else if (/co tuc|tien/.test(seg) || rights.length) rights.push({ cat: "CASH", cash: v, ratio: null, price: null });
+      continue;
+    }
+    const a = m[1] ? vnAmount(m[1]) : 100, b = vnAmount(m[2] ?? m[3]), ratio = Math.round((b / a) * 1e6) / 1e4; if (!(ratio > 0 && ratio <= 500)) continue;
+    rights.push({ cat: /co tuc/.test(seg) ? "STOCK" : /(thuong|tang)/.test(seg) ? "BONUS" : /(uu dai|quyen mua|chao ban|phat hanh|mua cp)/.test(seg) ? "RIGHTS" : "STOCK", cash: null, ratio, price: null });
+  }
+  return rights.length ? { ex, rights } : null;
+}
+const KLASS = { CASH: "CASH", STOCK: "SHARE", BONUS: "SHARE", RIGHTS: "RIGHTS" };
+/**
+ * T-314 — quyền CafeF đã đưa tin mà nguồn chính (VNDirect) chưa có, xét THEO TỪNG LOẠI quyền: VSC 05/01/2027 có cổ tức cổ phiếu nhưng thiếu quyền mua.
+ * Nguồn chính có quyền cùng loại trong ±5 ngày ở ngày khác thì là việc của `crossCheck` (lệch ngày), không báo thiếu. Một nguồn: chỉ để báo, không tính hạn mua.
+ */
+export function cafefMissingRights(t, rows, events, today, isTradingDay = defaultTrading) {
+  const out = new Map(), since = addDays(today, -60);
+  for (const [reported, title] of [...(rows ?? [])].sort((a, b) => (a[0] < b[0] ? 1 : -1))) {
+    if (reported < since || reported > today) continue;
+    const p = cafefTitleRights(t, reported, title); if (!p || p.ex < addDays(today, -30) || !isTradingDay(p.ex)) continue;
+    for (const k of ["CASH", "SHARE", "RIGHTS"]) {
+      const mine = p.rights.filter((r) => KLASS[r.cat] === k), near = (events ?? []).filter((e) => e.ex && KLASS[e.cat] === k && Math.abs(Date.parse(e.ex) - Date.parse(p.ex)) <= 5 * 864e5);
+      if (near.length && (k !== "SHARE" || near.length >= mine.length || near.some((e) => e.ex !== p.ex))) continue;
+      const left = near.length ? mine.filter((r) => !near.some((e) => e.ratio && Math.abs(e.ratio - r.ratio) < 0.5)) : mine;
+      for (const r of left) { const key = `${p.ex}|${r.cat}|${r.ratio ?? ""}`; if (!out.has(key)) out.set(key, { t, ex: p.ex, ...r, reported, title: String(title).trim() }); }
+    }
+  }
+  return [...out.values()].sort((a, b) => a.ex.localeCompare(b.ex));
+}

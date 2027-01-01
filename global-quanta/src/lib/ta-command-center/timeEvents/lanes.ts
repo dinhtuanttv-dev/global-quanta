@@ -5,7 +5,7 @@ import { inSpans, arrivalOf, OPEN_END } from "../../time-center/corpFacts";
 import type { SeasonCell, TetBreak } from "./season";
 import { shareBars, type Issue, type ShareBar } from "./shares";
 import type { Rail } from "./plan";
-import { day, entryTone, lastEntry, rightFrom, sessions, shift, gets, type EntryTone, type SessionCalendar, type TimeEvents } from "./model";
+import { cashShare, day, entryTone, lastEntry, rightFrom, sessions, shift, gets, type EntryTone, type SessionCalendar, type TimeEvents } from "./model";
 
 export type LaneTf = "D" | "W";
 const monday = (d: string) => { const t = new Date(`${d}T00:00:00Z`), w = t.getUTCDay(); t.setUTCDate(t.getUTCDate() + (w === 0 ? -6 : 1 - w)); return t.toISOString().slice(0, 10); };
@@ -23,7 +23,7 @@ export function positioner(dates: readonly string[], tf: LaneTf, cal: SessionCal
   };
 }
 
-export interface LaneRight { a: number; entry: number | null; entryHalted: boolean; cum: number; ex: number; pay: number | null; label: string; payLabel: string; active: boolean; conflict: boolean }
+export interface LaneRight { a: number; entry: number | null; entryHalted: boolean; cum: number; ex: number; pay: number | null; label: string; payLabel: string; active: boolean; conflict: boolean; /** T-312: cổ tức tiền dưới 5%, chữ xám. */ dim?: boolean; /** T-314: phần mới một nguồn, chữ xám nối sau nhãn. */ ask?: string; one?: boolean }
 export interface LaneBand { a: number; b: number; mid: number; label: string; overdue: boolean }
 export interface LaneScene {
   names: [string, string, string | null]; now: number; rights: LaneRight[]; bands: LaneBand[]; reported: number[]; halts: { a: number; b: number; label: string }[];
@@ -34,20 +34,24 @@ export interface LaneScene {
   /** T-294: khung vùng giá THĂM DÒ trên pane giá. */ zone: { a: number; b: number; from: number; lo: number; hi: number; pivot: number; stop: number } | null;
   /** T-301: phiên đang hỏi là phiên đã ghim; `lines` = có vẽ vạch hôm nay, ghim, Tết không. */ pinned: boolean; lines: boolean;
   /** T-302: cổ phiếu mới của các đợt phát hành. */ shares: ShareBar[]; /** T-303: ray Timeline. */ rail: { a: number; b: number; exit: number | null; label: string; short: string; proven: boolean } | null;
-  /** T-306 (cờ taTimeOnchart): bảng màu mới và chỗ cho câu trên chart. null = vẽ y như trước. */ v2: { /** Mép phải của câu ở hàng ngày. */ clear: number; okLabel: string; stop: { from: number; v: number } | null } | null;
+  /** T-306 (cờ taTimeOnchart): bảng màu mới và chỗ cho câu trên chart. null = vẽ y như trước. */ v2: { /** Mép phải của câu ở hàng ngày. */ clear: number; okLabel: string; /** T-312: nhãn chỉ gắn với các ô trước đợt quyền này. */ okTo?: number; stop: { from: number; v: number; /** T-312: mức sai cũ, không còn so được. */ old?: boolean } | null } | null; /** T-312: kho lịch quyền quá lâu chưa nạp. */ stale?: boolean; /** T-314: nhãn cảnh báo / kiểm soát. */ status?: string;
 }
-export interface LaneExtras { v2?: { clear: number; stop: number | null } | null; lines?: boolean; issues?: readonly Issue[] | null; rail?: Rail | null;  sector?: { name: string; state?: string | null; asOf: string; zones: readonly { kind: "buy" | "avoid"; from: string; to: string | null }[] } | null; zone?: { lo: number; hi: number; pivot: number; stop: number } | null; season?: readonly SeasonCell[] | null; tet?: TetBreak | null }
+export interface LaneExtras { v2?: { clear: number; stop: number | null; old?: boolean } | null; /** T-312: giá đóng cửa mới nhất. */ price?: number | null; stale?: boolean; lines?: boolean; issues?: readonly Issue[] | null; rail?: Rail | null;  sector?: { name: string; state?: string | null; asOf: string; zones: readonly { kind: "buy" | "avoid"; from: string; to: string | null }[] } | null; zone?: { lo: number; hi: number; pivot: number; stop: number } | null; season?: readonly SeasonCell[] | null; tet?: TetBreak | null }
 
 export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, o: { mode: "entry" | "hold"; sel: string | null; buy: string | null; compact: boolean; pinned?: boolean }, extra: LaneExtras = {}): LaneScene {
   const pos = positioner(dates, tf, m.cal), p0 = (d: string) => pos(d) ?? -1, now = pos(m.today) ?? dates.length - 1, daily = tf === "D";
-  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0, sector: null, zone: null, season: null, tet: null, pinned: false, lines: extra.lines !== false, shares: [], rail: null, v2: extra.v2 ? { clear: extra.v2.clear, okLabel: "", stop: o.mode === "hold" && o.buy && extra.v2.stop ? { from: p0(o.buy), v: extra.v2.stop } : null } : null };
+  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0, sector: null, zone: null, season: null, tet: null, pinned: false, lines: extra.lines !== false, shares: [], rail: null, v2: extra.v2 ? { clear: extra.v2.clear, okLabel: "", stop: o.mode === "hold" && o.buy && extra.v2.stop ? { from: p0(o.buy), v: extra.v2.stop, ...(extra.v2.old ? { old: true } : {}) } : null } : null };
+  if (m.fix && extra.stale && !m.missing.corp) { base.stale = true; base.names[0] = STALE; }
+  if (m.status?.length && !m.missing.corp) base.status = m.status[0].short;
   const oldest = dates[0]?.slice(0, 10) ?? m.today, next = m.rights.find((r) => r.ex > m.today) ?? null;
   if (m.missing.corp) base.message = m.missing.corp;
   else for (const r of m.rights) {
     if (r.ex < oldest) continue;
     const first = r.disclosed ? shift(m.cal, r.disclosed, 1) : null, entry = first && first < r.ex ? first : null;
-    base.rights.push({ a: p0(r.disclosed ?? r.lastCum), entry: entry ? pos(entry) : null, entryHalted: Boolean(entry && inSpans(m.halts, entry)), cum: p0(r.lastCum), ex: p0(r.ex), pay: r.pay ? pos(r.pay) : null, active: r.ex > m.today, conflict: r.conflict,
-      label: `${o.compact ? "" : "GDKHQ "}${day(r.ex)} · ${r.cash && r.extra.length && o.compact ? `${gets({ ...r, extra: [] })} + cổ phiếu` : gets(r)}`, payLabel: r.pay && r.pay >= m.today ? `tiền về ${day(r.pay)}` : "" });
+    const pc = cashShare(m, r, extra.price), tail = !r.extra.length ? "" : !o.compact ? ` và ${r.extra.join(" và ")}` : ` + ${[...new Set(r.extra.map((x) => (x.startsWith("quyền mua") ? "quyền mua" : "cổ phiếu")))].join(" + ")}`;
+    const ask = r.one ? "mới CafeF ghi" : r.ask ? r.ask.map((x) => `${x.startsWith("quyền mua") && o.compact ? "quyền mua" : x} ?`).join(" · ") : "";
+    base.rights.push({ ...(pc?.small || r.one ? { dim: true } : {}), ...(ask ? { ask } : {}), ...(r.one ? { one: true } : {}), a: p0(r.disclosed ?? r.lastCum), entry: entry ? pos(entry) : null, entryHalted: Boolean(entry && inSpans(m.halts, entry)), cum: p0(r.lastCum), ex: p0(r.ex), pay: r.pay ? pos(r.pay) : null, active: r.ex > m.today, conflict: r.conflict,
+      label: r.ask && o.compact && !r.cash ? `${day(r.ex)} · ${r.extra.map((x) => x.replace(/^cổ (tức cổ phiếu|phiếu thưởng) /, "+")).join(" · ")}` : m.fix && r.cash ? `${o.compact ? "" : "GDKHQ "}${day(r.ex)} · ${gets({ ...r, extra: [] })}${pc ? ` · ${pc.text}` : ""}${tail}` : `${o.compact ? "" : "GDKHQ "}${day(r.ex)} · ${r.cash && r.extra.length && o.compact ? `${gets({ ...r, extra: [] })} + cổ phiếu` : gets(r)}`, payLabel: r.pay && r.pay >= m.today ? `tiền về ${day(r.pay)}` : "" });
   }
   for (const e of m.earnings) if (e.reported) { const p = pos(e.reported); if (p != null) base.reported.push(p); } else base.bands.push({ a: p0(e.from), b: p0(e.to), mid: p0(e.expected), overdue: e.overdue, label: e.overdue ? "quá khoảng dự kiến, chưa công bố" : `≈ ${day(e.from)}–${day(e.to)}${o.compact ? "" : " ước tính"}` });
   for (const h of m.halts) if (h.to >= oldest) { const end = h.to === OPEN_END ? shift(m.cal, m.today, 5) : h.to; base.halts.push({ a: p0(h.from), b: p0(end), label: "tạm ngừng" }); }
@@ -56,7 +60,10 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
     if (o.mode === "entry") {
       const r = rightFrom(m, m.next), limit = r ? { r, last: lastEntry(m, r) } : undefined;
       for (let i = 0, d = m.next; i < 60; i++, d = shift(m.cal, d, 1)) base.cells.push({ p: p0(d), tone: entryTone(m, d, limit && d < limit.r.ex ? limit : undefined) });
-      if (base.v2 && limit?.last && !limit.r.conflict) base.v2.okLabel = `${o.compact ? "" : "còn "}kịp tới ${day(limit.last)}`;
+      if (m.fix && base.v2) {
+        // Đợt đầu tiên còn hạn mua: đợt gần hơn đã hết hạn thì nhãn của nó không được đứng cạnh ô xanh của đợt sau.
+        for (const q of m.exit ? [] : m.rights) { const z = q.ex > m.next && !q.conflict ? lastEntry(m, q) : null; if (z && z >= m.next) { base.v2.okLabel = `${o.compact ? "" : "còn "}kịp tới ${day(z)}`; base.v2.okTo = p0(q.ex); break; } }
+      } else if (base.v2 && limit?.last && !limit.r.conflict) base.v2.okLabel = `${o.compact ? "" : "còn "}kịp tới ${day(limit.last)}`;
     }
     if (v?.sellable && a != null) { const b = p0(v.sellable); base.bridge = { a, b, label: `${o.compact ? "bán từ " : "bán được từ "}${day(v.sellable)}` }; if (o.mode === "hold") base.held = { from: a, free: b, cum: next && v.sellable <= next.lastCum ? p0(next.lastCum) : null }; }
     if (o.sel && o.mode === "entry") { base.sel = pos(o.sel); base.pinned = Boolean(o.pinned); if (o.pinned && base.bridge) base.bridge.label = `ghim ${day(o.sel)} · ${base.bridge.label}`; }
@@ -80,6 +87,7 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
   base.room = Math.max(daily ? 15 : 8, ...far); return base;
 }
 
+const STALE = "Lịch quyền có thể chưa mới";
 const C = { ink: "#f2f5f7", ink3: "#9aa5ae", lane: "rgba(255,255,255,0.035)", today: "#38bdf8", bar: "#8b98a5", hole: "#3a4550", cum: "#fbbf24", ex: "#f43f5e", pay: "#34d399", payText: "#6ee7b7", est: "#a78bfa", estText: "#c4b5fd", plate: "rgba(12,17,23,0.86)", share: "#d6a77a", shareText: "#e7c39f" };
 const TONE: Record<EntryTone, string> = { ok: "rgba(56,189,248,0.36)", late: "rgba(251,191,36,0.36)", none: "rgba(255,255,255,0.08)", halt: "rgba(244,63,94,0.25)", unknown: "rgba(255,255,255,0.08)" };
 const SECTOR = { buy: "rgba(45,212,191,0.75)", avoid: "rgba(192,132,87,0.9)", none: "rgba(255,255,255,0.10)" } as const;
@@ -134,13 +142,19 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
       if (r.entry != null && r.entry < r.ex) { const e = x(r.entry), w = Math.max(4, Math.min(14, step - 2)); box(c, e - w / 2, y - 7, w, 14, 2); c.fillStyle = r.entryHalted ? C.hole : C.bar; c.fill(); if (r.entryHalted) { c.setLineDash([2, 2]); c.strokeStyle = C.bar; c.lineWidth = 1; c.stroke(); c.setLineDash([]); } }
       c.fillStyle = "#f8fafc"; dot(c, a, y, 4.5); c.fill();
       c.fillStyle = C.cum; c.beginPath(); c.moveTo(cum - 5, y - 9); c.lineTo(cum + 5, y - 9); c.lineTo(cum, y); c.fill();
-      c.fillStyle = C.ex; c.fillRect(ex - 1.5, top(0) + 1, 3, h - 2);
+      c.fillStyle = C.ex; if (r.one) for (let q = 0; q < h - 2; q += 6) c.fillRect(ex - 1.5, top(0) + 1 + q, 3, Math.min(3, h - 2 - q)); else c.fillRect(ex - 1.5, top(0) + 1, 3, h - 2);
       if (r.active) for (const [l, rr] of [[a - 5, cum + 5], [ex - 2, ex + 2]] as [number, number][]) taken[0].push([l, rr]);
     }
     if (r.pay != null) { const p = x(r.pay); if (p > -20 && p < W) { c.strokeStyle = C.pay; c.lineWidth = 2; dot(c, p, y, 4.5); c.stroke(); if (r.active || r.payLabel) taken[0].push([p - 6, p + 6]); } }
   }
   c.globalAlpha = 1;
-  for (const r of order) if (r.active) text(0, r.conflict ? `${r.label} · lệch nguồn` : r.label, C.ink, [x(r.ex) + 8, -(x(r.a) - 11)], true);
+  for (const r of order) if (r.active && r.ask) {
+    // T-314: vẽ cả cụm bằng chữ xám rồi tô lại phần đã xác nhận, để hai phần luôn đi liền nhau. Không đủ chỗ thì giữ phần đã xác nhận.
+    // Màn hẹp: bỏ ngày trước (vạch GDKHQ và thẻ đã có ngày), giữ được dấu hỏi.
+    const tries = [x(r.ex) + 8, -(x(r.a) - 11)]; let known = r.label, at = text(0, `${known} · ${r.ask}`, C.ink3, tries, true);
+    if (at == null && !r.one) { known = r.label.slice(r.label.indexOf(" · ") + 3); at = text(0, `${known} · ${r.ask}`, C.ink3, [...tries, 3], true); }
+    if (at == null) text(0, r.one ? `${r.label} ?` : r.label, r.dim ? C.ink3 : C.ink, tries, true); else if (!r.dim) { const w = c.measureText(known).width; c.fillStyle = C.plate; c.fillRect(at - 1, mid(0) - 7, w + 1, 14); c.fillStyle = C.ink; c.fillText(known, at, mid(0) + 0.5); }
+  } else if (r.active) text(0, r.conflict ? `${r.label} · lệch nguồn` : r.label, r.dim ? C.ink3 : C.ink, [x(r.ex) + 8, -(x(r.a) - 11)], true);
   // Mốc ngoài mép phải: nhãn nối tiếp nhau từ mép vào.
   let edge0 = W - 4, low = W; const off = (t: string, color: string, short = "") => { const at = text(0, `${t} ›`, color, [-edge0]) ?? text(0, short && `${short} ›`, color, [-edge0, -(low - 12)]); if (at != null) edge0 = at - 12; };
   for (const g of s.shares) if (!g.faded) for (const e of g.ends) { const p = x(e.p); if (p <= W - 4) { const tries = [p + 12, -(p - 12)], at = text(0, e.label, C.shareText, tries) ?? text(0, e.short, C.shareText, tries); low = Math.min(low, p - 8, at ?? W); } }
@@ -164,7 +178,7 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
     if (s.held) { const a = x(s.held.from) - step / 2, f = x(s.held.free) - step / 2; hatch(c, Math.max(0, a), t, Math.max(0, f - Math.max(0, a)), k); if (v2) { c.strokeStyle = N.held; c.lineWidth = 1; c.strokeRect(Math.max(-2, f) + 0.5, t + 0.5, W - f + 6, k - 1); } else { c.fillStyle = "rgba(56,189,248,0.16)"; c.fillRect(Math.max(0, f), t, W, k); } if (s.held.cum != null) { const q = x(s.held.cum); c.fillStyle = C.cum; c.beginPath(); c.moveTo(q - 5, t); c.lineTo(q + 5, t); c.lineTo(q, t + 9); c.fill(); taken[2].push([q - 6, q + 6]); } }
     if (s.bridge) { const a = x(s.bridge.a), b = x(s.bridge.b), r = mid(2); c.strokeStyle = "#f8fafc"; c.lineWidth = 2; c.beginPath(); c.moveTo(a, r); c.lineTo(b, r); c.stroke(); c.fillStyle = "#0d1218"; dot(c, a, r, 3.5); c.fill(); c.stroke(); c.fillStyle = "#f8fafc"; dot(c, b, r, 4.5); c.fill(); taken[2].push([a - 5, b + 5]); if (!v2 || s.held) text(2, s.bridge.label, C.ink, s.rail ? [-(a - 11), b + 11] : [b + 11, -(a - 11)], true); }
     // T-306: câu trên chart đã nói ngày hàng về, nên làn chỉ ghi hạn cuối còn kịp.
-    if (v2?.okLabel && !s.held) { const ok = s.cells.filter((q) => q.tone === "ok"), late = s.cells.filter((q) => q.tone === "late"), e = Math.max(...[...ok, ...late].map((q) => x(q.p) + step / 2), s.bridge ? x(s.bridge.b) + 6 : 0); if (ok.length) text(2, v2.okLabel, N.okText, [e + 5, -(Math.min(x(ok[0].p), s.bridge ? x(s.bridge.a) : W) - 12)], true); }
+    if (v2?.okLabel && !s.held) { const near = v2.okTo == null ? s.cells : s.cells.filter((q) => q.p < v2.okTo!), ok = near.filter((q) => q.tone === "ok"), late = near.filter((q) => q.tone === "late"), e = Math.max(...[...ok, ...late].map((q) => x(q.p) + step / 2), s.bridge ? x(s.bridge.b) + 6 : 0); if (ok.length) text(2, v2.okLabel, N.okText, [e + 5, -(Math.min(x(ok[0].p), s.bridge ? x(s.bridge.a) : W) - 12)], true); }
     // T-301: phiên đang hỏi chỉ viền ô, không kẻ vạch qua chart.
     if (s.sel != null) { const a = x(s.sel); c.strokeStyle = s.pinned ? "rgba(248,250,252,0.9)" : "rgba(248,250,252,0.6)"; c.lineWidth = 1; c.strokeRect(Math.round(a - step / 2) + 0.5, t - 0.5, Math.max(3, Math.round(step) - 1), k + 1); }
     // T-303: ray Timeline sát đáy làn, không tô ô, không dùng màu mua bán.
@@ -180,6 +194,11 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
   }
   // Tên làn: chỉ khi khung đủ rộng và không đè mốc.
   if (W >= 560) for (let i = 0; i < n; i++) text(i, s.names[i] ?? "", C.ink3, [8]);
+  // T-314: chữ xám, không dùng vàng vì vàng đang nghĩa là "không kịp". Hết chỗ thì thôi, thẻ Mốc vẫn ghi đủ.
+  // Cụm nút của pane (lên, xuống, thu gọn, đóng) đứng ở đầu làn, nên nhãn đứng sau cụm đó.
+  if (s.status) text(0, s.status, C.ink3, W >= 560 ? [172, -(W - 4)] : [-(W - 4), 94]);
+  // Màn hẹp, hoặc thanh một đã kín mốc: ghi nhờ thanh hai. Câu tự nói rõ là lịch quyền.
+  if (s.stale && (W < 560 || !taken[0].some(([a]) => a === 8)) && text(0, STALE, C.ink3, [4, -(W - 4)]) == null) text(1, STALE, C.ink3, [4, -(W - 4), -(W - 100)]);
   if (band && s.season) {
     const t = gap + n * (h + gap) - 1; c.font = FONT;
     for (const q of s.season) {
@@ -208,10 +227,10 @@ export function paintZone(c: Ctx, W: number, z: NonNullable<LaneScene["zone"]>, 
 }
 
 /** T-306: mức sai người dùng đặt cho lô đang giữ. */
-export function paintStop(c: Ctx, W: number, H: number, z: { from: number; v: number }, xAt: (p: number) => number | null, yAt: (v: number) => number | null): void {
+export function paintStop(c: Ctx, W: number, H: number, z: { from: number; v: number; old?: boolean }, xAt: (p: number) => number | null, yAt: (v: number) => number | null): void {
   const a = xAt(z.from), y = yAt(z.v); if (a == null || y == null || y < 0 || y > H || a > W) return;
-  c.save(); c.font = FONT.replace("500", "600"); c.textBaseline = "middle"; c.lineWidth = 1; c.strokeStyle = "#fb7185"; c.setLineDash([6, 3]); c.beginPath(); c.moveTo(Math.max(0, a), y); c.lineTo(W, y); c.stroke();
-  const t = `${W < 420 ? "mức sai" : "mức sai của bạn"} ${z.v.toLocaleString("vi-VN")}`, w = c.measureText(t).width, ty = y > 24 ? y - 9.5 : y + 10; c.fillStyle = C.plate; c.fillRect(W - w - 9, ty - 7, w + 6, 14); c.fillStyle = "#fda4af"; c.fillText(t, W - w - 6, ty); c.restore();
+  c.save(); c.font = FONT.replace("500", "600"); c.textBaseline = "middle"; c.lineWidth = 1; c.strokeStyle = z.old ? "rgba(154,165,174,0.5)" : "#fb7185"; c.setLineDash([6, 3]); c.beginPath(); c.moveTo(Math.max(0, a), y); c.lineTo(W, y); c.stroke();
+  const t = `${z.old ? "mức sai cũ" : W < 420 ? "mức sai" : "mức sai của bạn"} ${z.v.toLocaleString("vi-VN")}`, w = c.measureText(t).width, ty = y > 24 ? y - 9.5 : y + 10; c.fillStyle = C.plate; c.fillRect(W - w - 9, ty - 7, w + 6, 14); c.fillStyle = z.old ? C.ink3 : "#fda4af"; c.fillText(t, W - w - 6, ty); c.restore();
 }
 
 /**

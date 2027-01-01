@@ -5,10 +5,17 @@
 //  - Tết Nguyên đán: sàn nghỉ đúng 5 ngày thường = 5 ngày thường GẦN NHẤT với mùng 2 Tết (khớp 10/10 năm).
 //  - 01/01, Giỗ Tổ (10/3 âm lịch), 30/04, 01/05: rơi vào T7/CN thì nghỉ bù ngày thường kế tiếp chưa nghỉ.
 //  - 02/09: từ 2021 thêm 1 ngày liền kề (Điều 112 BLLĐ 2019): T2/T5 -> 03/09; T3/T4/T6/T7 -> 01/09; CN -> 03/09.
+//  - 27/07 và 24/11: từ 2027 (T-311, Luật 52/2026/QH16 sửa Bộ luật Lao động); rơi vào T7/CN thì nghỉ bù như lễ một ngày khác.
 // KHÔNG đoán được: ngày Chính phủ cho đổi ngày làm việc để nghỉ nối (VD 02/01/2026, 31/08/2026) — lớp "quan sát"
 // (tradingCalendarService.js) tự bắt từ dữ liệu phiên thật; lớp "chính thức" (MARKET_HOLIDAYS) ghi đè nếu cần.
 
 import { hungKingsDate, jdFromDate, jdToDate, tetDate, ymd } from "./vnLunar.js";
+
+/**
+ * Ngày nghỉ giao dịch Sở ĐÃ CÔNG BỐ (ngày thường). 2027: thông báo của HNX ngày 15/12/2026, theo công văn 1691/SGDVN-GSTT ngày 04/12/2026.
+ * Thêm năm mới khi Sở công bố; MARKET_HOLIDAYS vẫn bổ sung được.
+ */
+export const PUBLISHED_HOLIDAYS = Object.freeze(["2027-01-01", "2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-03", "2027-07-27", "2027-09-02", "2027-09-03", "2027-11-24"]);
 
 const toJd = (iso) => jdFromDate(Number(iso.slice(8, 10)), Number(iso.slice(5, 7)), Number(iso.slice(0, 4)));
 const fromJd = (jd) => ymd(jdToDate(jd));
@@ -49,6 +56,7 @@ export function ruleHolidays(year) {
     [toJd(`${year}-09-02`), "Quốc khánh"],
   ];
   if (year >= 2021) singles.push([sept2Adjacent(year), "Quốc khánh (ngày liền kề)"]);
+  if (year >= 2027) singles.push([toJd(`${year}-07-27`), "Ngày Thương binh – Liệt sĩ"], [toJd(`${year}-11-24`), "Ngày Văn hóa Việt Nam"]);
   singles.sort((a, b) => a[0] - b[0]);
   const taken = new Set(singles.map(([d]) => d));
   for (const [d, reason] of singles) {

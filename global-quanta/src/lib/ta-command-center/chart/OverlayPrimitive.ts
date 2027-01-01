@@ -7,6 +7,7 @@ import type {
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { chartTime } from "./time";
 import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBlock, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
+import { mergeColumns, placePivotColumns, rowText, type PivotBox, type PivotCol, type PivotRow } from "./pivotColumns";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
 import { futureDates } from "./futureDates";
 import { viPrice } from "./viFormat";
@@ -96,8 +97,27 @@ export class Renderer implements IPrimitivePaneRenderer {
         ctx.fillStyle = l.color;
         ctx.fillText(l.text, l.x + 2, l.y - 1);
       }
+      if (o.scene.items.some((x) => x.kind === "pivots")) this.drawPivots(ctx, W, H, [...placed.map((l) => ({ x0: l.x, x1: l.x + l.w, y0: l.y - l.h, y1: l.y })), ...o.blocks?.(ctx, W) ?? []]);
       ctx.restore();
     });
+  }
+
+  /** EW-56: cột nhãn sóng, vẽ sau cùng và né mọi nhãn đã đặt. */
+  private drawPivots(ctx: CanvasRenderingContext2D, W: number, H: number, blocks: LabelBlock[]) {
+    const o = this.owner, font = (r: PivotRow) => `${r.bold ? 700 : 500} ${r.size}px 'IBM Plex Mono', monospace`, flip = o.inverted() ? -1 : 1;
+    const cols: PivotCol[] = mergeColumns(o.scene.items.filter((x): x is Extract<SceneItem, { kind: "pivots" }> => x.kind === "pivots"))
+      .flatMap((c) => { const x = o.x(c.t), y = o.y(c.price); return x === null || y === null ? [] : [{ x, y, side: ((c.side === "H" ? -1 : 1) * flip) as 1 | -1, rows: c.rows }]; });
+    const width = (r: PivotRow) => { ctx.font = font(r); const w = Math.ceil(ctx.measureText(rowText(r)).width) + 2; return r.frame === "circle" ? Math.max(w + 6, r.size + 3) : w; };
+    const { boxes } = placePivotColumns(cols, W, H, blocks, width, (b) => o.coversBar(b.x, b.x + b.w, b.y - b.h, b.y));
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.setLineDash([]);
+    for (const b of boxes) {
+      ctx.font = font(b.row);
+      ctx.fillStyle = "rgba(10,14,23,0.85)"; ctx.fillRect(b.x, b.y - b.h, b.w, b.h);
+      if (b.row.frame === "circle") { ctx.strokeStyle = b.row.color; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect?.(b.x + 0.5, b.y - b.h + 0.5, b.w - 1, b.h - 1, (b.h - 1) / 2); ctx.stroke(); }
+      ctx.fillStyle = b.row.color; ctx.fillText(rowText(b.row), b.x + b.w / 2, b.y - (b.row.frame === "circle" ? 3 : 2));
+    }
+    ctx.textAlign = "start"; ctx.font = FONT;
+    o.onPivots?.(boxes);
   }
 
   /** Khối chữ của hình vẽ đã đặt trong khung hình này. */
@@ -149,7 +169,8 @@ export class Renderer implements IPrimitivePaneRenderer {
       // Neo vào nến bắt đầu — ra khỏi khung (ngang hoặc dọc) thì nhãn ẩn, không trôi / kẹp vào mép.
       if (y >= 0 && y <= H) {
         const a = Math.max(0, x1), b = Math.min(W, x2);
-        if (it.labelAlign !== "center") addLabel(it.label, x1 + 2, y - 2);
+        if (it.labelAlign === "view") { if (it.label && b > a) addLabel(it.label, Math.max(2, Math.min(W - ctx.measureText(it.label.text).width - 8, x1 + 2)), y - 2); }
+        else if (it.labelAlign !== "center") addLabel(it.label, x1 + 2, y - 2);
         else if (it.label && b > a) { const w = ctx.measureText(it.label.text).width + 4; addLabel(it.label, Math.max(0, Math.min(W - w, (a + b - w) / 2)), y - 6); }
       }
     } else if (it.kind === "vline") {
@@ -551,6 +572,25 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
     return ts.timeToCoordinate(toTime(this.resolveDate(date)));
   }
   y(price: number): number | null { return this.series?.priceToCoordinate(price) ?? null; }
+  /** EW-56: cột nhãn đã vẽ (kiểm thử / E2E). */
+  onPivots?: (boxes: PivotBox[]) => void;
+  /** Trục giá đang đảo: đỉnh nằm phía dưới màn hình. */
+  inverted(): boolean { return this.series?.priceScale?.().options().invertScale === true; }
+  /** Ô pixel có đè lên thân hoặc râu nến nào không. */
+  coversBar(x0: number, x1: number, y0: number, y1: number): boolean {
+    const ts = this.chart?.timeScale();
+    if (!ts || !this.series) return false;
+    const a = ts.coordinateToLogical(x0), b = ts.coordinateToLogical(x1);
+    if (a === null || b === null) return false;
+    for (let i = Math.max(0, Math.floor(a)); i <= Math.ceil(b); i++) {
+      const d = this.series.dataByIndex?.(i) as { high?: number; low?: number; close?: number; value?: number } | null, x = ts.logicalToCoordinate(i as Logical);
+      const hi = d?.high ?? d?.close ?? d?.value, lo = d?.low ?? d?.close ?? d?.value;
+      if (hi == null || lo == null || x === null || x < x0 || x > x1) continue;
+      const p = this.y(hi), q = this.y(lo);
+      if (p !== null && q !== null && Math.min(p, q) < y1 && Math.max(p, q) > y0) return true;
+    }
+    return false;
+  }
   /** T-257: thang % / chỉ số hoá thì chữ trên trục phải theo thang (gốc = đóng cửa nến đầu khung nhìn, như thư viện). null = thang giá. */
   scaledPrice(price: number): string | null {
     const mode = this.series?.priceScale?.().options().mode;

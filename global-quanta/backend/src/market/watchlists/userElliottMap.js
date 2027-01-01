@@ -40,13 +40,32 @@ function sanitizeProjection(p) {
   return { id, countId, workStart, steps, createdAt, visible: p.visible !== false, follow: p.follow === true, note: String(p.note ?? "").slice(0, 300) };
 }
 
+const DEGREES = new Set(["supercycle", "cycle", "primary", "intermediate", "minor", "minute", "minuette"]);
+const PATTERN_RE = /^[A-Z0-9]{1,8}$/;
+/** EW-56: ảnh chụp cách đếm đang ghim = cây [loại, mẫu, đã xong, chưa chốt, chiều, ngày cuối, sóng con]. Sai một chỗ -> bỏ cả ảnh chụp (400), không lưu cây hỏng. */
+function sanitizeSnap(s) {
+  if (s == null) return null;
+  const bad = () => badRequest("Ảnh chụp cách đếm không hợp lệ.");
+  let count = 0;
+  const node = (n, depth) => {
+    if (!Array.isArray(n) || n.length !== 7 || depth > 7 || ++count > 600) throw bad();
+    const [k, p, c, v, d, end, kids] = n;
+    if (![0, 1, 2].includes(k) || (p !== 0 && !PATTERN_RE.test(String(p))) || ![0, 1].includes(c) || ![0, 1].includes(v) || ![1, -1].includes(d) || typeof end !== "string" || !DAY_RE.test(end) || !Array.isArray(kids) || kids.length > 5) throw bad();
+    return [k, p === 0 ? 0 : String(p), c, v, d, end, kids.map((x) => node(x, depth + 1))];
+  };
+  const level = Number(s?.level);
+  if (typeof s !== "object" || !ID_RE.test(String(s.id ?? "")) || !DAY_RE.test(String(s.at ?? "")) || !DAY_RE.test(String(s.start ?? "")) || !DEGREES.has(s.degree) || !Number.isInteger(level) || level < 0 || level > 9) throw bad();
+  return { id: String(s.id), at: String(s.at), degree: s.degree, level, start: String(s.start), root: node(s.root, 0) };
+}
+
 export function sanitizeMapDoc(raw) {
   if (!raw || typeof raw !== "object") throw badRequest("Thiếu dữ liệu.");
   const pins = [...new Set((Array.isArray(raw.pins) ? raw.pins : []).map(String).filter((x) => ID_RE.test(x)))].slice(0, MAX_PINS);
   const projections = (Array.isArray(raw.projections) ? raw.projections : []).map(sanitizeProjection).filter(Boolean).slice(-MAX_PROJECTIONS);
   const ids = new Set(projections.map((p) => p.id));
   if (ids.size !== projections.length) throw badRequest("id phương án bị trùng.");
-  const doc = { schemaVersion: ELLIOTT_MAP_SCHEMA, pins, projections };
+  const snap = sanitizeSnap(raw.snap);
+  const doc = { schemaVersion: ELLIOTT_MAP_SCHEMA, pins, projections, ...(snap ? { snap } : {}) };
   if (Buffer.byteLength(JSON.stringify(doc)) > MAX_BYTES) throw badRequest("Dữ liệu bản đồ quá lớn (tối đa 16KB/mã).");
   return doc;
 }

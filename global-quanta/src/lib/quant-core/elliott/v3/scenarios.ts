@@ -11,6 +11,7 @@
 // Cùng nến chạm cả mục tiêu và vô hiệu -> tính VÔ HIỆU (thận trọng). EXPERIMENTAL — chưa có lợi thế ngoài mẫu.
 import type { ElliottCandle } from "../elliottGet.js";
 import type { TreePivot, WaveNode, WaveTree } from "./waveTree";
+import { fmtPrice } from "../price";
 
 export type ScenarioTemplate = "wave3" | "wave5" | "waveC" | "triangleThrust" | "afterImpulse" | "afterCorrection";
 export type ScenarioState = "waiting" | "triggered" | "target1" | "target2" | "invalidated" | "expired";
@@ -47,7 +48,7 @@ export const TEMPLATE_TITLE: Record<ScenarioTemplate, string> = {
 
 const EXPIRY = { waitBars: 60, runBars: 120 };
 const pts = (n: WaveNode): TreePivot[] => [n.children[0].start, ...n.children.map((c) => c.end)];
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 
 /**
  * Hoàn thiện kịch bản + kiểm hình học: mục tiêu phải nằm PHÍA TRƯỚC mốc kích hoạt (theo hướng kỳ vọng) — nếu không (VD flat mở rộng:

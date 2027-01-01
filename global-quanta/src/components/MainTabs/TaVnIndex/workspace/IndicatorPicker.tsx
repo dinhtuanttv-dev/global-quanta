@@ -58,7 +58,7 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
   { key: "priceAction", group: "method", desc: "Price Action (pa-book-2) — vùng hỗ trợ / kháng cự theo biên từng phiên, HH/HL/LH/LL, mẫu nến tại vùng, setup kích hoạt / cắt lỗ / mục tiêu · khung Ngày/Tuần (mô tả, PA-VOL-r1 không đạt)", kw: "price action pa pin bar inside bar hỗ trợ kháng cự setup vùng" },
   { key: "corporate", group: "method", desc: "Sự kiện quyền trên chart", kw: "corporate sự kiện quyền cổ tức" },
   { key: "elliottPro", group: "elliott", desc: "Elliott Pro (cây sóng + kịch bản)", kw: "elliott pro wave sóng" },
-  { key: "elliottV4", group: "elliott", desc: "Elliott v4 — nhãn theo bậc, vô hiệu, vùng mục tiêu (thử nghiệm)", kw: "elliott v4 bậc degree wave sóng" },
+  { key: "elliottV4", group: "elliott", desc: "Nhãn sóng theo bậc, vô hiệu, vùng mục tiêu (thử nghiệm)", kw: "elliott v4 bậc degree wave sóng" },
   { key: "elliottMine", group: "elliott", desc: "Cách đếm sóng của tôi", kw: "elliott mine của tôi" },
   { key: "elliottOsc", group: "elliott", desc: "Elliott Oscillator 5 / 35", kw: "elliott oscillator eo" },
   { key: "trendline", group: "drawing", desc: "Hiện / ẩn trendline đã vẽ", kw: "trendline đường xu hướng" },
