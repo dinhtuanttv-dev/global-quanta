@@ -11,6 +11,7 @@ import { Importer, Pad } from "./Editor";
 import { day, fmt } from "./format";
 import { line, resize, smooth } from "./geometry";
 import Results from "./Results";
+import Tomorrow from "./Tomorrow";
 import { initial, labels, names, parseShared, type Props, type Query, type Result, type Saved } from "./types";
 import "./finder.css";
 
@@ -46,7 +47,7 @@ const newOnes = (x: Saved) => x.events?.filter((e) => e.type === "NEW_MATCH").le
 
 export default function Panel({ source, features: f, open, vision, visible }: Props) {
   const [q, update] = useState(initial),
-    [tab, select] = useState("Tự thiết kế"),
+    [tab, select] = useState(f.finderNext ? "Ngày mai" : "Tự thiết kế"),
     [templates, load] = useState<Record<string, number[]>>({});
   const [past, back] = useState<Query[]>([]),
     [future, next] = useState<Query[]>([]),
@@ -131,6 +132,9 @@ export default function Panel({ source, features: f, open, vision, visible }: Pr
     setFile(undefined);
   }
 
+  useEffect(() => {
+    if (!f.finderNext && tab === "Ngày mai") select("Tự thiết kế");
+  }, [f.finderNext, tab]);
   useEffect(() => {
     if (!visible || tab !== "Mẫu có sẵn" || file) return;
     const ac = new AbortController();
@@ -658,7 +662,7 @@ export default function Panel({ source, features: f, open, vision, visible }: Pr
         <header className="pf-row">
           <h2>AI Pattern Finder</h2>
           <div className="q-subtabs" role="tablist" aria-label="AI Pattern Finder">
-            {TABS.map((t) => (
+            {(f.finderNext ? ["Ngày mai", ...TABS] : TABS).map((t) => (
               <button
                 type="button"
                 role="tab"
@@ -690,6 +694,8 @@ export default function Panel({ source, features: f, open, vision, visible }: Pr
               setFile(undefined);
             }}
           />
+        ) : tab === "Ngày mai" && f.finderNext ? (
+          <Tomorrow load={call} visible={visible} open={open} />
         ) : tab === "Đã lưu" ? (
           savedTab
         ) : tab === "Mẫu có sẵn" ? (

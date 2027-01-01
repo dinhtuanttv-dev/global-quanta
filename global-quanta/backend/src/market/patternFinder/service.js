@@ -11,11 +11,13 @@ import { lastCompletedSessionDate } from "../calendar.js";
 import { loadAdjustedUniverse } from "../universeSeries.js";
 import { loadMovedSymbols } from "../cong0/cong0Service.js";
 import { validate, templates, version } from "./engine.js";
+import { NEXT_VERSION, nextSession, preferSpecific } from "./rehearsal.js";
 const prefix = "pf1:saved:";
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
 const IDLE_MS = 20 * 60_000; // worker rảnh thì đóng để trả RAM; mở lại nhờ memo chuỗi giá nên nhanh
 const RETRY_MS = 5 * 60_000; // phiên đích chưa về kho: không nạp lại dồn dập
 const ASK_MS = 45_000;
+const NEXT_BATCH = 25;
 export function createFinder({
   store,
   corporateActions,
@@ -26,6 +28,7 @@ export function createFinder({
   recovery = load === loadAdjustedUniverse ? fetchDaily : null,
   now = Date.now,
   idleMs = IDLE_MS,
+  nextSources = {}, // PF-02: { rights(mã) -> { events } | null, version() }
   dir = load === loadAdjustedUniverse ? finderDirFromEnv() : null, // thư mục giữ kho đã dựng; null: không lưu
 }) {
   let live = null, // { worker, asOf, target, audit, id, stale }
@@ -35,6 +38,8 @@ export function createFinder({
     force = false,
     queue = Promise.resolve(),
     waiting = 0,
+    computing = 0,
+    next = null, // { key, promise } của lượt diễn tập gần nhất
     idle = null,
     closed = false;
   const cache = new Map(),
@@ -51,7 +56,7 @@ export function createFinder({
   }
   function touch() {
     clearTimeout(idle);
-    idle = setTimeout(() => (waiting || loading ? touch() : retire(live?.worker)), idleMs);
+    idle = setTimeout(() => (waiting || loading || computing ? touch() : retire(live?.worker)), idleMs);
     idle.unref?.();
   }
   function ask(w, message) {
@@ -205,6 +210,73 @@ export function createFinder({
       cache.set(key, result);
     }
     return result;
+  }
+  /** Một lượt trên đúng worker `current`, xếp sau các lượt đang chờ. Kho vừa bị thay thì báo STALE để làm lại từ đầu. */
+  function onWorker(current, q) {
+    const job = queue.then(() => {
+      if (live !== current) throw Object.assign(new Error("STALE"), { stale: true });
+      return ask(current.worker, { q });
+    });
+    queue = job.catch(() => {});
+    return job;
+  }
+  async function nextInputs(asOf, session) {
+    const universe = (await store.getKv("scanner:universe"))?.value?.tickers ?? [];
+    const symbols = universe.map((u) => u.ticker);
+    await corporateActions?.prefetch?.(symbols).catch(() => {});
+    const actions = new Map(), rights = new Set(), rightsUnknown = new Set();
+    for (const symbol of symbols) {
+      const events = await corporateActions?.get(symbol).catch(() => null);
+      if (events?.covered) actions.set(symbol, events.events);
+      const book = nextSources.rights?.(symbol);
+      if (!book) rightsUnknown.add(symbol);
+      else if (book.events.some((e) => e.cat === "RIGHTS" && e.ex > asOf && e.ex <= session)) rights.add(symbol);
+    }
+    const daily = new Map((await store.getMarketDailyByDate(asOf)).map((r) => [r.symbol, { close: r.close, value: r.value, volume: r.volume }]));
+    return { symbols, ctx: { asOf, session, actions, rights, rightsUnknown, daily } };
+  }
+  async function computeNext(current, session, stored) {
+    const { symbols, ctx } = await nextInputs(current.asOf, session);
+    // Chỉ ĐỌC kho trần/sàn (syncPriceLimits 08:45 ghi): dòng đúng phiên kế mới được coi là số chính thức.
+    ctx.limits = new Map((stored?.rows ?? []).filter((r) => r.date === session).map((r) => [r.symbol, r]));
+    const rows = [], controls = [], skipped = {};
+    let scanned = 0;
+    for (let i = 0; i < symbols.length; i += NEXT_BATCH) {
+      const part = await onWorker(current, { tomorrow: { ctx, symbols: symbols.slice(i, i + NEXT_BATCH) } });
+      rows.push(...part.rows);
+      controls.push(...part.controls);
+      scanned += part.scanned;
+      for (const [k, n] of Object.entries(part.skipped)) skipped[k] = (skipped[k] ?? 0) + n;
+    }
+    const shown = preferSpecific(rows).sort((a, b) => b.p - a.p || (b.value20 ?? 0) - (a.value20 ?? 0) || a.symbol.localeCompare(b.symbol));
+    return { version: NEXT_VERSION, rules: version, asOf: current.asOf, session, scanned, skipped, rows: shown, raw: rows, controls, track: null };
+  }
+  /** PF-02. `fresh`: việc cuối ngày cần đúng phiên đích. Nhớ theo (kho, phiên kế, trần/sàn chính thức, đợt sự kiện quyền). */
+  async function tomorrow({ fresh = false, retried = false } = {}) {
+    if (features.finderNext !== true) throw fail(404, "Diễn tập phiên mai chưa bật");
+    const current = await ready(fresh);
+    touch();
+    const session = nextSession(current.asOf);
+    const stored = (await store.getPriceLimits?.(session).catch(() => null)) ?? null;
+    const key = [current.id, session, stored?.updatedAt ?? "", nextSources.version?.() ?? ""].join("|");
+    if (next?.key !== key) {
+      computing++;
+      const promise = computeNext(current, session, stored).finally(() => computing--);
+      next = { key, promise };
+      promise.catch(() => next?.promise === promise && (next = null));
+    }
+    try {
+      return await next.promise;
+    } catch (e) {
+      if (e.stale && !retried) return tomorrow({ fresh, retried: true });
+      throw e.statusCode ? e : fail(503, "Chưa diễn tập được phiên kế, vui lòng thử lại");
+    }
+  }
+  /** Chạy lại luật trên giá thật để chấm sổ. */
+  async function detectSession(session, items) {
+    const current = await ready(false);
+    touch();
+    return onWorker(current, { grade: { session, items } });
   }
   function permitted(q) {
     return !(
@@ -392,6 +464,8 @@ export function createFinder({
   return {
     scan,
     catalog,
+    tomorrow,
+    detectSession,
     save,
     saved: (user) => read(prefix + user),
     refresh,

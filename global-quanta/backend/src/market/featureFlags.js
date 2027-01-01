@@ -191,6 +191,8 @@ export function readFeatureFlags(env = process.env) {
     flags.finderAdvanced=read(env.FEATURE_PATTERN_ADVANCED_MATCH,true);
     flags.finderHistory=read(env.FEATURE_PATTERN_HISTORY,true);
     flags.finderWatch=read(env.FEATURE_PATTERN_WATCH,true);
+    // PF-02 "Diễn tập phiên mai": phải bật riêng, mặc định tắt.
+    if(read(env.FEATURE_PATTERN_NEXT,false)) flags.finderNext=true;
   }
   return flags;
 }

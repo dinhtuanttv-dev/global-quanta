@@ -1,4 +1,5 @@
 import { scanCatalog } from "./catalog.js";
+import { detectOn, rehearseBatch } from "./rehearsal.js";
 import { parentPort } from "node:worker_threads";
 import { unpack } from "./transfer.js";
 import { indexMarket, search } from "./search.js";
@@ -28,7 +29,9 @@ parentPort.on("message", ({ data, day, q, save, open }) => {
             parentPort.postMessage({ note: "ghi kho bộ quét: " + e.message });
           }
         }, SAVE_DELAY_MS);
-    } else parentPort.postMessage({ result: q.catalog ? scanCatalog(index, q) : search(index, q) });
+    } else if (q.tomorrow) parentPort.postMessage({ result: rehearseBatch(index, q.tomorrow.ctx, q.tomorrow.symbols) });
+    else if (q.grade) parentPort.postMessage({ result: detectOn(index, q.grade) });
+    else parentPort.postMessage({ result: q.catalog ? scanCatalog(index, q) : search(index, q) });
   } catch (err) {
     parentPort.postMessage({ error: err.message, status: err.statusCode });
   }
