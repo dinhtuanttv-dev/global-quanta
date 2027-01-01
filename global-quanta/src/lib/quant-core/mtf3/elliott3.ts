@@ -12,6 +12,8 @@ export const ELLIOTT3 = { w2Retrace: [0.382, 0.786] as const, w4Retrace: [0.236,
 
 export interface WaveEnd { wave: "2" | "4"; price: number; date: string | null; retrace: number | null; inFibZone: boolean | null; inEmaBand: boolean | null; band: [number, number] | null; bandName: string }
 export interface EwView { label: string; position: string; template: EwScenario["template"] | null; dir: "up" | "down" | null; provisional: boolean }
+/** Kịch bản bị bỏ vì giá đã phá mốc vô hiệu (chỉ khi bật cờ elliottAlive). */
+export interface DeadScenario { frame: "day" | "week"; label: string; price: number; side: "above" | "below"; date: string }
 export interface Elliott3 {
   day: EwView | null;
   week: EwView | null;
@@ -26,32 +28,56 @@ export interface Elliott3 {
   /** Mức vô hiệu Elliott so với đáy bảo vệ Dow khung ngày (dương = đáy bảo vệ nằm trên mức vô hiệu). */
   stopAgreement: { elliott: number; dow: number; gapAtr: number } | null;
   targets: { label: string; price: number }[];
+  /** Chỉ có khi bật elliottAlive và có kịch bản đã bị bỏ. */
+  dead?: DeadScenario[];
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const candlesOf = (bars: Bar[]) => bars.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }));
 
-function primaryOf(bars: Bar[]): { sc: EwScenario | null; position: string } | null {
+type Picked = { sc: EwScenario | null; position: string; dead: DeadScenario[] };
+const labelOf = (sc: EwScenario) => `${TEMPLATE_TITLE[sc.template]} ${sc.dir > 0 ? "tăng" : "giảm"}${sc.provisional ? " (tạm)" : ""}`;
+/**
+ * Phiên đầu tiên mà giá vượt hẳn qua mốc vô hiệu (chạm đúng mốc chưa tính là thủng): sau mốc cuối của kịch bản xét high / low; tại chính
+ * nến mốc cuối xét giá đóng cửa, vì điểm cuối tạm ở nến mới nhất có thể nằm ở đầu kia của nến.
+ */
+function brokenAt(sc: EwScenario, bars: Bar[]): string | null {
+  const from = String(sc.anchors[sc.anchors.length - 1].time).slice(0, 10), inv = sc.invalidation.price;
+  const past = (x: number) => (sc.dir > 0 ? x < inv : x > inv);
+  return bars.find((b) => (b.date > from && past(sc.dir > 0 ? b.low : b.high)) || (b.date === from && past(b.close)))?.date ?? null;
+}
+/** `alive`: nến dùng để kiểm mốc vô hiệu; có thì kịch bản đã bị phá bị bỏ và lấy kịch bản kế tiếp còn sống. Không có = kịch bản chính như cũ. */
+function primaryOf(bars: Bar[], frame: DeadScenario["frame"], alive: Bar[] | null): Picked | null {
   if (bars.length < ELLIOTT3.minBars) return null;
   const candles = candlesOf(bars), tree = buildWaveTree(candles);
   const scs = scenariosFromTree(tree, candles);
-  return { sc: scs.find((s) => s.role === "primary") ?? scs[0] ?? null, position: describePosition(tree) };
+  const position = describePosition(tree), dead: DeadScenario[] = [];
+  if (!alive) return { sc: scs.find((s) => s.role === "primary") ?? scs[0] ?? null, position, dead };
+  for (const sc of scs) { // thứ tự sẵn có: chính, phụ, thay thế
+    const date = brokenAt(sc, alive);
+    if (!date) return { sc, position, dead };
+    dead.push({ frame, label: labelOf(sc), price: r2(sc.invalidation.price), side: sc.dir > 0 ? "below" : "above", date });
+  }
+  return { sc: null, position, dead };
 }
-function viewOf(p: { sc: EwScenario | null; position: string } | null): EwView | null {
+function viewOf(p: Picked | null): EwView | null {
   if (!p) return null;
   const sc = p.sc;
   return {
-    label: sc ? `${TEMPLATE_TITLE[sc.template]} ${sc.dir > 0 ? "tăng" : "giảm"}${sc.provisional ? " (tạm)" : ""}` : "Chưa có kịch bản",
+    label: sc ? labelOf(sc) : p.dead.length ? "Chưa có kịch bản còn hiệu lực" : "Chưa có kịch bản",
     position: p.position, template: sc?.template ?? null, dir: sc ? (sc.dir > 0 ? "up" : "down") : null, provisional: !!sc?.provisional,
   };
 }
 
-export function elliott3(daily: Bar[], a: Analysis3): Elliott3 {
+/** `opts.alive` (cờ FEATURE_MTF_EW_ALIVE): không dùng kịch bản mà giá đã phá mốc vô hiệu. Mặc định tắt = như trước. */
+export function elliott3(daily: Bar[], a: Analysis3, opts: { alive?: boolean } = {}): Elliott3 {
   const t = daily.length - 1, R = a.D.r;
-  const dp = primaryOf(daily);
+  const dp = primaryOf(daily, "day", opts.alive ? daily : null);
   // tuần: chỉ các tuần ĐÃ ĐÓNG (bỏ tuần đang chạy) — cùng quy ước khung lớn của MTF v3
   const wi = a.ribbon.wIdx[t] ?? -1;
-  const wp = wi >= 0 ? primaryOf(a.W.r.bars.slice(0, wi + 1)) : null;
+  const wb = wi >= 0 ? a.W.r.bars.slice(0, wi + 1) : [];
+  // kiểm vô hiệu khung tuần: các tuần đã đóng, cộng các phiên của tuần đang chạy
+  const wp = wi >= 0 ? primaryOf(wb, "week", opts.alive ? [...wb, ...daily.filter((b) => b.date > wb[wi].date)] : null) : null;
   const day = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
 
   let waveEnd: WaveEnd | null = null;
@@ -89,5 +115,6 @@ export function elliott3(daily: Bar[], a: Analysis3): Elliott3 {
     trigger: sc ? { price: r2(sc.trigger.price), text: sc.trigger.text } : null,
     invalidation: inv, stopAgreement,
     targets: (sc?.targets ?? []).slice(0, 3).map((x) => ({ label: x.label, price: r2(x.price) })),
+    ...(dp?.dead.length || wp?.dead.length ? { dead: [...(dp?.dead ?? []), ...(wp?.dead ?? [])] } : {}),
   };
 }

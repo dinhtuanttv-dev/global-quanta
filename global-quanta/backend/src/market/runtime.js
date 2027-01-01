@@ -187,7 +187,7 @@ export function getMarketRuntime() {
   const quantRank = features.quantRank ? createRankService({ service }) : null;
   const alpha = createAlphaService({ service, corporateActions, taSeries, afterBuild: chainAfterBuild([["radar", sectorRadar?.onAlphaBuilt], ["quant-risk", quantRisk?.onAlphaBuilt], ["quant-anom", quantAnomaly?.onAlphaBuilt], ["quant-rank", quantRank?.onAlphaBuilt], ["quant-anom2", quantAnom2?.onAlphaBuilt], ["quant-risk2", quantRisk2?.onAlphaBuilt]]) });
   // Cấu trúc thị trường đa khung (T4): SSI /ta-series + nến phút SSI; kho nến 1 giờ trên Railway Volume.
-  const structure = createStructureService({ service, taSeries, corporateActions, baseSteps: features.mtfBaseSteps });
+  const structure = createStructureService({ service, taSeries, corporateActions, baseSteps: features.mtfBaseSteps, elliottAlive: features.mtfEwAlive });
   // Cổng 0 v0.4 — Bộ Lọc phần 1 (job 15:50). Mặc định BẬT như main (#537); FEATURE_CONG0=0 là công tắc tắt khẩn (featureFlags.js).
   const cong0 = createCong0Service({ service, corporateActions });
   // Cycle3D bật thì job gộp scanPhaseStack thay scanCong0 (Cổng 0 chỉ tính một lần mỗi mã); tắt thì giữ nguyên như trước.

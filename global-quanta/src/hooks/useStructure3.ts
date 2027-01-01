@@ -54,6 +54,8 @@ export interface Elliott3 {
   invalidation: { price: number; side: "above" | "below"; reason: string } | null;
   stopAgreement: { elliott: number; dow: number; gapAtr: number } | null;
   targets: { label: string; price: number }[];
+  /** Kịch bản đã bỏ vì giá phá mốc vô hiệu (chỉ có khi Gateway bật FEATURE_MTF_EW_ALIVE). */
+  dead?: { frame: "day" | "week"; label: string; price: number; side: "above" | "below"; date: string }[];
 }
 
 const fetcher = async (url: string): Promise<Structure3Doc> => {

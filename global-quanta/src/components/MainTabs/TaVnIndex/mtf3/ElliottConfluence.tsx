@@ -32,6 +32,14 @@ export default function ElliottConfluence({ e }: { e: Elliott3 }) {
           <div data-testid="elliott-day" title={e.day?.position}>Ngày: <b className="text-slate-100">{e.day?.label ?? "chưa đếm được"}</b></div>
           <div title={e.week?.position}>Tuần: <b className="text-slate-100">{e.week?.label ?? "chưa đủ 60 tuần đã đóng"}</b></div>
           <div className="text-slate-400">{e.relationText}</div>
+          {(["day", "week"] as const).map((f) => {
+            const xs = (e.dead ?? []).filter((x) => x.frame === f), x = xs[0];
+            return x ? (
+              <div key={f} className="text-slate-500" data-testid="elliott-dead">
+                {f === "day" ? "Ngày" : "Tuần"}: đã bỏ {xs.length > 1 ? `${xs.length} kịch bản` : x.label.charAt(0).toLowerCase() + x.label.slice(1)}, giá {x.side === "below" ? "thủng" : "vượt"} {price(x.price)} ngày {x.date.split("-").reverse().join("/")}
+              </div>
+            ) : null;
+          })}
         </div>
         <div className="space-y-0.5" data-testid="elliott-wave-end">
           <div className="text-[10px] uppercase text-slate-500">Kết thúc sóng điều chỉnh</div>

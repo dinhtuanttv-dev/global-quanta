@@ -6619,28 +6619,42 @@ function compactStructure3(a, opts = {}) {
 var ELLIOTT3 = { w2Retrace: [0.382, 0.786], w4Retrace: [0.236, 0.618], bandAtr: 0.5, minBars: 60 };
 var r2 = (x) => Math.round(x * 100) / 100;
 var candlesOf = (bars) => bars.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }));
-function primaryOf(bars) {
+var labelOf = (sc) => `${TEMPLATE_TITLE[sc.template]} ${sc.dir > 0 ? "t\u0103ng" : "gi\u1EA3m"}${sc.provisional ? " (t\u1EA1m)" : ""}`;
+function brokenAt(sc, bars) {
+  const from = String(sc.anchors[sc.anchors.length - 1].time).slice(0, 10), inv = sc.invalidation.price;
+  const past = (x) => sc.dir > 0 ? x < inv : x > inv;
+  return bars.find((b) => b.date > from && past(sc.dir > 0 ? b.low : b.high) || b.date === from && past(b.close))?.date ?? null;
+}
+function primaryOf(bars, frame, alive) {
   if (bars.length < ELLIOTT3.minBars) return null;
   const candles = candlesOf(bars), tree = buildWaveTree(candles);
   const scs = scenariosFromTree(tree, candles);
-  return { sc: scs.find((s2) => s2.role === "primary") ?? scs[0] ?? null, position: describePosition(tree) };
+  const position = describePosition(tree), dead = [];
+  if (!alive) return { sc: scs.find((s2) => s2.role === "primary") ?? scs[0] ?? null, position, dead };
+  for (const sc of scs) {
+    const date = brokenAt(sc, alive);
+    if (!date) return { sc, position, dead };
+    dead.push({ frame, label: labelOf(sc), price: r2(sc.invalidation.price), side: sc.dir > 0 ? "below" : "above", date });
+  }
+  return { sc: null, position, dead };
 }
 function viewOf(p) {
   if (!p) return null;
   const sc = p.sc;
   return {
-    label: sc ? `${TEMPLATE_TITLE[sc.template]} ${sc.dir > 0 ? "t\u0103ng" : "gi\u1EA3m"}${sc.provisional ? " (t\u1EA1m)" : ""}` : "Ch\u01B0a c\xF3 k\u1ECBch b\u1EA3n",
+    label: sc ? labelOf(sc) : p.dead.length ? "Ch\u01B0a c\xF3 k\u1ECBch b\u1EA3n c\xF2n hi\u1EC7u l\u1EF1c" : "Ch\u01B0a c\xF3 k\u1ECBch b\u1EA3n",
     position: p.position,
     template: sc?.template ?? null,
     dir: sc ? sc.dir > 0 ? "up" : "down" : null,
     provisional: !!sc?.provisional
   };
 }
-function elliott3(daily, a) {
+function elliott3(daily, a, opts = {}) {
   const t = daily.length - 1, R3 = a.D.r;
-  const dp = primaryOf(daily);
+  const dp = primaryOf(daily, "day", opts.alive ? daily : null);
   const wi = a.ribbon.wIdx[t] ?? -1;
-  const wp = wi >= 0 ? primaryOf(a.W.r.bars.slice(0, wi + 1)) : null;
+  const wb = wi >= 0 ? a.W.r.bars.slice(0, wi + 1) : [];
+  const wp = wi >= 0 ? primaryOf(wb, "week", opts.alive ? [...wb, ...daily.filter((b) => b.date > wb[wi].date)] : null) : null;
   const day5 = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
   let waveEnd = null;
   if (sc && (sc.template === "wave3" || sc.template === "wave5")) {
@@ -6683,7 +6697,8 @@ function elliott3(daily, a) {
     trigger: sc ? { price: r2(sc.trigger.price), text: sc.trigger.text } : null,
     invalidation: inv,
     stopAgreement,
-    targets: (sc?.targets ?? []).slice(0, 3).map((x) => ({ label: x.label, price: r2(x.price) }))
+    targets: (sc?.targets ?? []).slice(0, 3).map((x) => ({ label: x.label, price: r2(x.price) })),
+    ...dp?.dead.length || wp?.dead.length ? { dead: [...dp?.dead ?? [], ...wp?.dead ?? []] } : {}
   };
 }
 
@@ -6935,7 +6950,7 @@ var GATE_LABEL = {
   againstWeek: "Ng\u01B0\u1EE3c khung Tu\u1EA7n (Tu\u1EA7n gi\u1EA3m / t\u0103ng \u0111\xE3 g\xE3y)"
 };
 var r23 = (x) => Math.round(x * 100) / 100;
-function decisionAt(a, t, elliottTarget = null) {
+function decisionAt(a, t, elliottTarget = null, opts = {}) {
   const D = a.D, R3 = D.r, c = R3.bars[t].close, atr4 = R3.atr[t];
   const wi = a.ribbon.wIdx[t] ?? -1, wState = wi >= 0 ? a.W.dow.state[wi] : null;
   const trig = mtfTriggerAt(a, t);
@@ -6978,7 +6993,8 @@ function decisionAt(a, t, elliottTarget = null) {
       const lvT = lv.filter((l) => l.role === "resistance" && l.lo > c).sort((x, y) => x.lo - y.lo)[0] ?? null;
       const [target1, t1Basis] = lvT ? [lvT.lo, `kh\xE1ng c\u1EF1 ${lvT.frames.join("/")} ${r23(lvT.price)}`] : [c + 2 * risk, "2R (kh\xF4ng c\xF3 m\u1EE9c c\u1EA3n ph\xEDa tr\xEAn)"];
       const rr1 = r23(risk > 0 ? (target1 - c) / risk : 0);
-      plan = { entry: r23(c), stop: r23(stop), stopBasis, target1: r23(target1), target1Basis: t1Basis, target2: elliottTarget != null && elliottTarget > target1 ? r23(elliottTarget) : r23(c + 3 * risk), rr1, ok: rr1 >= DECISION.minRr, trail: Number.isFinite(pl) ? r23(pl) : null };
+      const t2Def = c + 3 * risk, t2 = elliottTarget != null && elliottTarget > target1 ? elliottTarget : opts.orderedTargets && t2Def <= target1 ? target1 + risk : t2Def;
+      plan = { entry: r23(c), stop: r23(stop), stopBasis, target1: r23(target1), target1Basis: t1Basis, target2: r23(t2), rr1, ok: rr1 >= DECISION.minRr, trail: Number.isFinite(pl) ? r23(pl) : null };
     }
   }
   const trigPrice = active === "breakout" && base ? base.pivot : D.dow.lastHigh[t];
@@ -6997,7 +7013,7 @@ function buildStructure3(daily, opts = {}) {
   let ew = null;
   if (opts.elliott !== false) {
     try {
-      ew = elliott3(daily, a);
+      ew = elliott3(daily, a, { alive: opts.elliottAlive });
     } catch (e) {
       ew = { error: e.message };
     }
@@ -7011,7 +7027,7 @@ function buildStructure3(daily, opts = {}) {
     structure: compactStructure3(a, { window: win2 }),
     elliott: ew,
     bases: compactBases3(a),
-    decision: decisionAt(a, t, target)
+    decision: decisionAt(a, t, target, { orderedTargets: opts.elliottAlive })
   };
 }
 

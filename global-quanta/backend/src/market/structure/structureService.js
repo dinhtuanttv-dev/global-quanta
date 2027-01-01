@@ -57,7 +57,7 @@ export function summaryRow(ticker, m) {
   };
 }
 
-export function createStructureService({ service, taSeries, corporateActions, now = Date.now, disk = createStructureDisk(), seriesSource = null, baseSteps = false }) {
+export function createStructureService({ service, taSeries, corporateActions, now = Date.now, disk = createStructureDisk(), seriesSource = null, baseSteps = false, elliottAlive = false }) {
   const store = service.store;
   let summaryMemo = null; // { value, at }
   const ledger = createStructureLedger({ store: disk, now });
@@ -113,7 +113,7 @@ export function createStructureService({ service, taSeries, corporateActions, no
     const daily = await dailyBars(symbol);
     if (daily.bars.length < 60) { const e = new Error(`${symbol} chưa đủ lịch sử nến ngày (${daily.bars.length} phiên).`); e.statusCode = 404; throw e; }
     const dBars = daily.bars.map((b) => ({ date: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
-    const doc = Q.buildStructure3(dBars, { window: 260 });
+    const doc = Q.buildStructure3(dBars, { window: 260, elliottAlive });
     return {
       ...doc, symbol, priceBasis: daily.priceBasis ?? null,
       evidence: {
