@@ -76,6 +76,9 @@ import { WyProDeepBlock } from "./wyckoff/WyckoffProScreen";
 import { wyckoffAnnotate } from "../../../lib/quant-core/wyckoffPro/annotate";
 import { dayWeekLinks } from "../../../lib/quant-core/wyckoffPro/dw";
 import ElliottCountPicker from "./ElliottCountPicker";
+import { ElliottMineEditor } from "./ElliottMineEditor";
+import { checkMine, dragPoint, draftOf, EMPTY_DRAFT, machineDrafts, mineLevels, mineStatus, mineText, nextMineLabel, patternOf, refitPoints, type MineDraft } from "../../../lib/quant-core/elliott/mineCount";
+import { barOf } from "../../../lib/ta-command-center/chart/elliottStdScene";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
 import { TA_INDICES } from "./TickerSelector";
 import type { WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
@@ -286,7 +289,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, elliottMine2, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -451,7 +454,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [countEditing, setCountEditing] = useState(false);
   const [countPlacing, setCountPlacing] = useState<number | null>(null);
   const countDraft = useUndo<UserCountPoint[]>([]);
-  useEffect(() => { setCountEditing(false); setCountPlacing(null); }, [ticker, timeframe]);
+  // EW-57: bản nháp của bản 2 (loại, bậc, dạng, điểm) và điểm đang kéo trên biểu đồ (chỉ ghi vào lịch sử hoàn tác khi thả).
+  const mineDraft = useUndo<MineDraft>(EMPTY_DRAFT), [mineDrag, setMineDrag] = useState<{ k: number; points: UserCountPoint[] } | null>(null);
+  const mineDragRef = useRef<{ k: number; pointerId: number; from: UserCountPoint[]; points: UserCountPoint[] } | null>(null);
+  useEffect(() => { setCountEditing(false); setCountPlacing(null); setMineDrag(null); mineDragRef.current = null; }, [ticker, timeframe]);
   // T5 — Cấu trúc MTF: chỉ tải khi bật lớp; chế độ hiển thị nhớ trên máy.
   const [structureMode, setStructureModeState] = useState<StructureMode>(readStructureMode);
   const setStructureMode = (m: StructureMode) => { setStructureModeState(m); try { window.localStorage.setItem(STRUCTURE_MODE_KEY, m); } catch { /* bỏ qua */ } };
@@ -1087,12 +1093,19 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }, [layerState?.elliottOsc, currentBars]);
 
   // Đếm sóng tự động cho khung đang xem: D = khung ngày (+ đếm tuần ghim vào nến ngày), W = khung tuần; khung khác không vẽ.
-  const countViolations = useMemo(() => (countEditing ? validateUserCount(countDraft.value, currentBars, elliottStyle) : []), [countEditing, countDraft.value, currentBars, elliottStyle]);
+  const countViolations = useMemo(() => (countEditing && !elliottMine2 ? validateUserCount(countDraft.value, currentBars, elliottStyle) : []), [elliottMine2, countEditing, countDraft.value, currentBars, elliottStyle]);
+  const mineNow = useMemo(() => (mineDrag ? { ...mineDraft.value, points: mineDrag.points } : mineDraft.value), [mineDraft.value, mineDrag]);
+  const mineActive = useMemo(() => (elliottMine2 && userCounts.active ? { ...userCounts.active, points: refitPoints(userCounts.active.points, currentBars) } : null), [elliottMine2, userCounts.active, currentBars]);
   const mineScene = useMemo(() => {
+    if (elliottMine2) {
+      const d = countEditing ? mineNow : mineActive ? draftOf(mineActive) : null;
+      return d && { points: d.points, editing: countEditing, violations: countEditing ? checkMine(d, currentBars).errors.length : mineActive!.violations.length,
+        v2: { degree: d.degree, levels: mineLevels(d), active: mineDrag?.k ?? countPlacing } };
+    }
     if (countEditing) return { points: countDraft.value, editing: true, violations: countViolations.length };
     const a = userCounts.active;
     return a ? { points: a.points, editing: false, violations: a.violations.length, std: elliottStyle } : null;
-  }, [countEditing, countDraft.value, countViolations, userCounts.active, elliottStyle]);
+  }, [countEditing, countDraft.value, countViolations, userCounts.active, elliottStyle, elliottMine2, mineNow, mineActive, mineDrag, countPlacing, currentBars]);
   // DW9: Elliott khung trong ngày (1H / 15m) tính trên chính nến đang xem.
   const intradayElliott = useMemo(() => intradayElliottState(currentBars, timeframe), [currentBars, timeframe]);
   // EP1: cây sóng nhiều bậc (engine v3) trên chính khung đang xem (D / W / 1H / 15m).
@@ -1119,7 +1132,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [v4Opts, setV4OptsState] = useState<V4Opts>(() => { try { return parseV4Opts(window.localStorage.getItem(V4_OPTS_KEY)); } catch { return V4_OPTS_OFF; } });
   // EW-55: khi v5.3 là bản chính thức, Bản tin cũng đọc cách đếm này nên tải lịch sử dài khi thẻ Bản tin đang mở (chung bộ nhớ đệm SWR).
   const briefOpen = elliottOfficial && ws.inspectorOpen && ws.inspectorTab === "overview";
-  const v4Chart = useElliottV4(layerState?.elliottV4 || briefOpen ? ticker : null, elliottOfficial);
+  const v4Chart = useElliottV4(layerState?.elliottV4 || briefOpen || (elliottMine2 && countEditing) ? ticker : null, elliottOfficial);
   // Lịch sử dài Gateway tính bằng nghìn đồng, biểu đồ bằng đồng: đổi đơn vị theo giá đóng cửa cuối; không khớp -> không vẽ (tránh vẽ lệch thang giá).
   const v4Px = useMemo(() => v4PriceUnit(v4Chart.history?.bars[v4Chart.history.bars.length - 1]?.close, currentBars[currentBars.length - 1]?.close), [v4Chart.history, currentBars]);
   const elliottStd = useMemo(() => (elliottStyle ? { log: chartPrefs.scale === "log", forming } : null), [elliottStyle, chartPrefs.scale, forming]);
@@ -1486,7 +1499,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const drawnState = elliottScene?.primary ?? null;
   const startCountEdit = () => {
     if (countEditing) { setCountEditing(false); setCountPlacing(null); return; }
-    countDraft.reset(userCounts.active?.points ?? draftFromState(drawnState));
+    if (elliottMine2) mineDraft.reset(mineActive ? draftOf(mineActive) : EMPTY_DRAFT);
+    else countDraft.reset(userCounts.active?.points ?? draftFromState(drawnState));
     setCountEditing(true);
   };
   const saveCountVersion = (meta: { note: string; pattern: UserCountVersion["pattern"]; confirm: boolean }) => {
@@ -1499,16 +1513,63 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     setCountEditing(false); setCountPlacing(null);
     controllerRef.current?.layers.enable("elliottMine");
   };
-  const countStatusOf = (v: UserCountVersion) => displayStatus(v, currentBars[currentBars.length - 1]?.close ?? null, drawnState);
+  const saveMine2 = (meta: { note: string; confirm: boolean }) => {
+    const d = mineDraft.value, v: UserCountVersion = {
+      id: newVersionId(), createdAt: new Date().toISOString(), status: meta.confirm ? "user_confirmed" : "user_edited", points: d.points, degree: d.degree, pattern: patternOf(d), note: meta.note,
+      basedOn: { source: userCounts.active ? "user" : "manual", asOf: currentBars[currentBars.length - 1]?.date ?? null, rank: null }, violations: checkMine(d, currentBars).errors,
+    };
+    void userCounts.save({ ...userCounts.doc, activeId: v.id, versions: [...userCounts.doc.versions, v].slice(-20) });
+    setCountEditing(false); setCountPlacing(null);
+    controllerRef.current?.layers.enable("elliottMine");
+  };
+  // Cấu trúc máy đang đếm ở từng bậc, để lấy làm điểm xuất phát. Chỉ khung Ngày và Tuần (bộ đếm chính thức chạy trên nến Ngày).
+  const mineMachine = useMemo(() => {
+    const o = elliottMine2 && countEditing && (timeframe === "D" || timeframe === "W") ? v4Chart.official : null;
+    const c = o?.map.counts.find((x) => x.id === o.model?.cards[0]?.countId) ?? o?.map.counts.find((x) => x.rank === 1);
+    return c ? machineDrafts(c.structure, currentBars, (t) => barOf(currentBars, t)) : [];
+  }, [elliottMine2, countEditing, timeframe, v4Chart.official, currentBars]);
+  const mineStateOf = (v: UserCountVersion) => mineStatus({ ...v, points: refitPoints(v.points, currentBars) }, currentBars);
+  const countStatusOf = (v: UserCountVersion) => elliottMine2 ? mineStateOf(v).status : displayStatus(v, currentBars[currentBars.length - 1]?.close ?? null, drawnState);
 
   // ---- Pointer Events (chuột · cảm ứng · bút) ----
   const toDomain = (e: React.PointerEvent) => tvManagerRef.current?.clientToDomain(e.clientX, e.clientY) ?? null;
   // SN3: kèm ngày tương lai (lịch phiên, bỏ ngày nghỉ) để kéo cả hình sang vùng trống bên phải nến cuối.
   const barDates = useMemo(() => { const d = currentBars.map((b) => b.date); return [...d, ...futureDates(d)]; }, [currentBars]);
   // SC3: bấm vào hình vẽ -> chọn; kéo điểm neo -> sửa, kéo thân -> dời (pha capture: khoá cuộn biểu đồ TRƯỚC khi thư viện nhận).
+  // EW-57: kéo điểm của cách đếm đang chỉnh. Vùng bắt rộng hơn khi chạm bằng ngón tay.
+  const startMineDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const tv = tvManagerRef.current, el = chartContainerRef.current, pts = mineDraft.value.points;
+    if (!tv || !el || !e.isPrimary) return false;
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, tol = e.pointerType === "touch" ? 22 : 12;
+    const near = pts.map((p, k) => { const q = tv.domainToPixel(p.date, p.price); return { k, d: q ? Math.hypot(q.x - x, q.y - y) : Infinity }; }).sort((a, b) => a.d - b.d)[0];
+    if (!near || near.d > tol) return false;
+    e.preventDefault(); e.stopPropagation();
+    tv.setInteractionLocked(true);
+    mineDragRef.current = { k: near.k, pointerId: e.pointerId, from: pts, points: pts };
+    setMineDrag({ k: near.k, points: pts });
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* không bắt được con trỏ */ }
+    return true;
+  };
+  const moveMineDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = mineDragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return false;
+    const q = toDomain(e);
+    if (q) { d.points = dragPoint(d.points, d.k, currentBars, q.date, q.price); setMineDrag({ k: d.k, points: d.points }); }
+    return true;
+  };
+  const endMineDrag = (e: React.PointerEvent<HTMLDivElement>, keep: boolean) => {
+    const d = mineDragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return false;
+    mineDragRef.current = null; setMineDrag(null);
+    tvManagerRef.current?.setInteractionLocked(activeTool !== null || dragShape);
+    const a = d.from[d.k], b = d.points[d.k];
+    if (keep && (a.date !== b.date || a.price !== b.price)) mineDraft.set({ ...mineDraft.value, points: d.points });
+    return true;
+  };
   const onSelectPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     v2TookRef.current = false;
     if (anchorPick || activeTool || activeShape || (countEditing && countPlacing != null) || e.button > 0) return;
+    if (elliottMine2 && countEditing && startMineDrag(e)) { v2TookRef.current = true; return; }
     if (v2.tool) { v2TookRef.current = v2.down(e); return; }
     const tv = tvManagerRef.current, ctl = controllerRef.current, el = chartContainerRef.current;
     if (!tv || !ctl || !el) return;
@@ -1590,6 +1651,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       const snapped = point ? snapToCandle(currentBars, point.date, point.price) : null;
       if (!snapped) return;
       e.preventDefault();
+      if (elliottMine2) {
+        const d = mineDraft.value, label = d.points[countPlacing]?.label ?? nextMineLabel(d);
+        if (label) mineDraft.set({ ...d, points: countPlacing < d.points.length ? d.points.map((p, k) => (k === countPlacing ? { ...snapped, label } : p)) : [...d.points, { ...snapped, label }] });
+        setCountPlacing(null);
+        return;
+      }
       const cur = countDraft.value;
       const label = cur[countPlacing]?.label ?? COUNT_LABELS[cur.length] ?? "C";
       const next = countPlacing < cur.length ? cur.map((p, k) => (k === countPlacing ? { ...snapped, label } : p)) : [...cur, { ...snapped, label }];
@@ -1648,6 +1715,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     controller.drawing.startDraw(activeTool, point);
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (moveMineDrag(e)) return;
     if (v2.move(e)) return;
     if (dragMove(e)) return;
     touchGateRef.current.move(e);
@@ -1693,6 +1761,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (made) setSelectedId(made.id);
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (endMineDrag(e, true)) return;
     if (v2.up(e)) return;
     if (dragEnd(e)) return;
     const tap = touchGateRef.current.release(e);
@@ -1706,6 +1775,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     setActiveTool(null);
   };
   const onPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (endMineDrag(e, false)) return;
     v2.cancel(e);
     if (dragEnd(e)) return;
     touchGateRef.current.cancel(e.pointerId);
@@ -2309,7 +2379,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     elliott: (
       <ElliottPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
         layerOn={!!layerState?.elliottPro} onToggleLayer={() => toggleLayer("elliottPro")} mode={proMode} onMode={setProMode}
-        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null} mapOn={mapLayerOn} onMapOverlay={setMapOverlay}
+        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null} mineDegree={elliottMine2 ? mineActive?.degree ?? null : null} mapOn={mapLayerOn} onMapOverlay={setMapOverlay}
         mine={<>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startCountEdit} aria-pressed={countEditing} data-testid="elliott-edit"
@@ -2323,17 +2393,24 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </button>
             )}
           </div>
-          {countEditing && (
+          {countEditing && elliottMine2 && (
+            <ElliottMineEditor draft={mineNow} onChange={mineDraft.set} bars={currentBars} placing={countPlacing} onPlace={setCountPlacing} machine={mineMachine}
+              canUndo={mineDraft.canUndo} canRedo={mineDraft.canRedo} onUndo={mineDraft.undo} onRedo={mineDraft.redo}
+              onSave={saveMine2} onCancel={() => { setCountEditing(false); setCountPlacing(null); }} syncing={userCounts.syncing} cloudOk={userCounts.cloudOk} />
+          )}
+          {countEditing && !elliottMine2 && (
             <ElliottCountEditor points={countDraft.value} onChange={countDraft.set} placing={countPlacing} onPlace={setCountPlacing} violations={countViolations}
               canUndo={countDraft.canUndo} canRedo={countDraft.canRedo} onUndo={countDraft.undo} onRedo={countDraft.redo}
               onSave={saveCountVersion} onCancel={() => { setCountEditing(false); setCountPlacing(null); }} syncing={userCounts.syncing} cloudOk={userCounts.cloudOk} />
           )}
           <ElliottCountHistory doc={userCounts.doc} rejected={userCounts.rejected} statusOf={countStatusOf}
+            textOf={elliottMine2 ? (v) => ({ label: mineText(draftOf(v)), hint: mineStateOf(v).text }) : undefined}
             onRestore={(id) => { void userCounts.save({ ...userCounts.doc, activeId: id }); controllerRef.current?.layers.enable("elliottMine"); }}
             onDelete={(id) => void userCounts.save({ ...userCounts.doc, activeId: userCounts.doc.activeId === id ? null : userCounts.doc.activeId, versions: userCounts.doc.versions.filter((v) => v.id !== id) })}
             onAuto={() => void userCounts.save({ ...userCounts.doc, activeId: null })} />
           <ElliottAlertsPanel ticker={ticker} timeframe={timeframe} state={drawnState}
-            mine={userCounts.active && layerState?.elliottMine ? userCounts.active.points : null} dailyBars={bars} />
+            mine={userCounts.active && layerState?.elliottMine ? userCounts.active.points : null} dailyBars={bars}
+            mineLevels={mineActive && layerState?.elliottMine ? mineLevels(draftOf(mineActive)) : null} />
         </>}
         book={<>
           <ElliottWavePanel mtf={mtf} timeframe={timeframe} intraday={intradayElliott} tree={waveTree} scenarios={v3Scenarios}
@@ -2675,7 +2752,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             onContextMenu={(e) => { e.preventDefault(); if (taDrawV2 && v2.engine.busy) return; if (v2.tool) { v2.clear(); return; } setCtxMenu({ x: e.clientX, y: e.clientY, point: toDomain(e as unknown as React.PointerEvent) }); }}
             style={{
               height: "100%",
-              cursor: taDrawV2 ? v2.cursor : activeTool || activeShape ? "crosshair" : "default", touchAction: activeTool || dragShape || dragRef.current || v2.tool || (taDrawV2 && selectedId) ? "none" : "auto",
+              cursor: taDrawV2 ? v2.cursor : activeTool || activeShape ? "crosshair" : "default", touchAction: activeTool || dragShape || dragRef.current || (elliottMine2 && countEditing) || v2.tool || (taDrawV2 && selectedId) ? "none" : "auto",
             }}
             className="ws-canvas rounded-xl overflow-hidden relative w-full focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
           />

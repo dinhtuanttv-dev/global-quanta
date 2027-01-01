@@ -45,3 +45,24 @@
 .ew56-row svg { width: 12px; height: 12px; }
 .ew56-note { max-width: 60ch; color: var(--q-text-2); }
 @media (pointer: coarse) { .ew56-row button { min-width: 36px; min-height: 32px; } }
+
+/* EW-57: bảng chỉnh "Cách đếm của tôi". */
+.ew57 { display: grid; gap: 8px; padding: 10px 12px; font-size: 12px; color: var(--q-text); background: var(--q-surface-2); border: 1px solid var(--q-line-3); border-radius: 10px; }
+.ew57 :where(p, ul) { margin: 0; padding: 0; list-style: none; }
+.ew57-head { display: flex; justify-content: space-between; gap: 8px; }
+.ew57-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ew57-chip, .ew57-ico { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 2px 10px; color: var(--q-text-2); border: 1px solid var(--q-line-2); border-radius: 6px; }
+.ew57-ico { min-width: 28px; padding: 2px 6px; margin-left: 4px; }
+.ew57 svg { width: 13px; height: 13px; }
+.ew57-chip[aria-checked="true"] { color: var(--q-text); background: var(--q-surface-3); border-color: var(--q-line-3); box-shadow: inset 0 -2px 0 var(--q-accent); }
+.ew57 :where(button, select, input):focus-visible { outline: 2px solid var(--q-text); outline-offset: 1px; }
+.ew57 button:disabled { opacity: .45; }
+.ew57 :where(select, input) { min-height: 28px; max-width: 100%; padding: 2px 8px; color: var(--q-text); background: var(--q-surface-3); border: 1px solid var(--q-line-2); border-radius: 6px; }
+.ew57-points { width: 100%; border-collapse: collapse; }
+.ew57-points :where(th, td) { padding: 3px 4px; text-align: left; border-top: 1px solid var(--q-line); }
+.ew57-points tr[aria-selected="true"] { background: var(--q-surface-3); }
+.ew57-points .ew57-num { text-align: right; white-space: nowrap; }
+.ew57-bad { color: var(--q-down); }
+.ew57-ok { color: var(--q-up); }
+.ew57-notes { display: grid; gap: 2px; }
+@media (pointer: coarse) { .ew57-chip, .ew57-ico { min-height: 36px; } .ew57-ico { min-width: 36px; } }

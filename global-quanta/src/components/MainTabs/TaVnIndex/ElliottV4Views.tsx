@@ -229,13 +229,13 @@ export function V4LiveBlock({ ticker }: { ticker: string }) {
 }
 
 /** EW6: thẻ "Của tôi" — so cách đếm tay với nhãn máy v4 (cùng ký hiệu trong ±5 ngày, mọi bậc). */
-export function V4MineCompare({ m, points }: { m: V4Model | null; points: { date: string; label: string }[] | null }) {
+export function V4MineCompare({ m, points, degree = null }: { m: V4Model | null; points: { date: string; label: string }[] | null; degree?: string | null }) {
   if (!points?.length) return <p className="text-[11px] text-slate-500" data-testid="elliott-v4-mine">Chưa có cách đếm tay để so với máy ({m?.official ? "v5.3" : "v4"}).</p>;
   if (!m) return null;
-  const r = compareManual(points, m.labels);
+  const r = compareManual(points, m.labels, 5, degree);
   return (
     <p className="text-[11px] text-slate-300" data-testid="elliott-v4-mine">
-      So với máy ({m.official ? "v5.3" : "v4"}): <b>{r.matched}/{r.total}</b> điểm cùng nhãn (±5 ngày, mọi bậc){r.total && r.matched / r.total < 0.5 ? " — cách đếm của bạn khác máy ở phần lớn điểm" : ""}.
+      So với máy ({m.official ? "v5.3" : "v4"}): <b>{r.matched}/{r.total}</b> điểm cùng nhãn (±5 ngày, {degree ? "cùng bậc" : "mọi bậc"}){r.total && r.matched / r.total < 0.5 ? " — cách đếm của bạn khác máy ở phần lớn điểm" : ""}.
     </p>
   );
 }

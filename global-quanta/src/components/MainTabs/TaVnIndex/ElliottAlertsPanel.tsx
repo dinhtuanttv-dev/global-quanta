@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import { currentUser, getAccessToken } from "../../../services/api";
 import type { ElliottState } from "../../../lib/quant-core/elliott";
+import type { MineLevel } from "../../../lib/quant-core/elliott/mineCount";
 import { suggestAlerts, type AlertCondition, type AlertSuggestion } from "../../../lib/quant-core/elliott/alertSuggestions";
 import type { UserCountPoint } from "../../../lib/quant-core/elliott/userCount";
 
@@ -54,14 +55,14 @@ export function useCountChangeNotice(symbol: string, tf: string, label: string |
   return { notice, dismiss: () => setNotice(null) };
 }
 
-interface Props { ticker: string; timeframe: string; state: ElliottState | null; mine: UserCountPoint[] | null; dailyBars: { date: string; close: number }[] | null }
+interface Props { ticker: string; timeframe: string; state: ElliottState | null; mine: UserCountPoint[] | null; /** EW-57 */ mineLevels?: MineLevel[] | null; dailyBars: { date: string; close: number }[] | null }
 
-export default function ElliottAlertsPanel({ ticker, timeframe, state, mine, dailyBars }: Props) {
+export default function ElliottAlertsPanel({ ticker, timeframe, state, mine, mineLevels = null, dailyBars }: Props) {
   const { data, save, markRead } = useElliottAlerts();
   const admin = !!currentUser()?.admin;
   const [telegram, setTelegram] = useState(false);
   const tf = timeframe === "W" || timeframe === "1H" || timeframe === "15m" ? timeframe : "D";
-  const sugg = useMemo(() => suggestAlerts(state, { mine, dailyBars: tf === "D" ? dailyBars : null }), [state, mine, dailyBars, tf]);
+  const sugg = useMemo(() => suggestAlerts(state, { mine, mineLevels, dailyBars: tf === "D" ? dailyBars : null }), [state, mine, mineLevels, dailyBars, tf]);
   const change = useCountChangeNotice(ticker, tf, state?.label ?? null);
   if (!data) return null;
   const mineAlerts = data.alerts.filter((a) => a.symbol === ticker);
