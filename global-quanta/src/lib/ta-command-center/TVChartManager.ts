@@ -17,9 +17,9 @@ import { OverlayPrimitive } from "./chart/OverlayPrimitive";
 import { chartTime } from "./chart/time";
 import { GQ_COLORS, rgba, type LabelBlock, type Scene } from "./chart/scene";
 import { PRICE_FMT, VOLUME_FMT, priceDigitsFor, viCrosshairTime, viPrice, viTickMark } from "./chart/viFormat";
-import { VS_COLORS, VolumeSmartPrimitive } from "./volumeSmart/VolumeSmartPrimitive";
+import { VolumeSmartPrimitive } from "./volumeSmart/VolumeSmartPrimitive";
 import type { VsResult } from "./volumeSmart/compute";
-import { CANDLE_DOWN, CANDLE_UP, TV_STYLE, macdHistColor, volumeColor } from "./chart/indicatorStyle";
+import { CANDLE_DOWN, CANDLE_UP, TV_STYLE, macdHistColor, volumeColor, volumeColorSmart } from "./chart/indicatorStyle";
 import { heikinAshi } from "./chart/heikinAshi";
 import type { PlotStyles } from "./chart/plotStyles";
 
@@ -823,7 +823,7 @@ export class TVChartManager {
   }
 
   private volumePoint(b: OhlcvBar) {
-    return { time: toTime(b.date), value: b.volume, color: this.vsResult ? VS_COLORS.base : volumeColor(b.close >= b.open) };
+    return { time: toTime(b.date), value: b.volume, color: this.vsResult ? volumeColorSmart(b.close >= b.open) : volumeColor(b.close >= b.open) };
   }
   private fillVolume(): void {
     this.volumeSeries?.setData(this.currentBars.map((b) => this.volumePoint(b)));
@@ -907,7 +907,11 @@ export class TVChartManager {
     const main = nSub === 0 ? 1 : Math.max(0.6, 4 / (4 + total));
     // SC2: tỷ lệ người dùng đã lưu (theo loại pane) thắng tỷ lệ mặc định; pane giá giữ tối thiểu 40%.
     const info = panes.length > 1 ? this.paneLayout() : [];
-    const custom = info.filter((p) => p.kind !== "price").map((p) => this.savedStretch[p.kind]);
+    // T-330: pane KL thông minh không thấp hơn 22% dù bố cục đã lưu đặt thấp (chỉ lúc dựng bố cục; vẫn kéo tay được).
+    const custom = info.filter((p) => p.kind !== "price").map((p) => {
+      const saved = this.savedStretch[p.kind];
+      return saved != null && smart !== undefined && p.kind === "volume" ? Math.max(saved, 0.22) : saved;
+    });
     if (custom.length && custom.every((x) => x != null)) {
       const sum = Math.min(0.6, custom.reduce((a, b) => a + (b as number), 0));
       const scale = sum / custom.reduce((a, b) => a + (b as number), 0);
@@ -1079,7 +1083,7 @@ export class TVChartManager {
     if (changed) this.fillVolume();
     this.syncVolumeSmart();
     // Chừa chỗ cho dòng trạng thái phía trên cột, và cho pane KL cao hơn pane khác.
-    if (changed && !this.volumeOverlay) { this.volumeSeries?.priceScale().applyOptions({ scaleMargins: { top: this.vsResult ? 0.28 : 0.2, bottom: this.vsResult ? 0.02 : 0.1 } }); this.layoutPanes(); }
+    if (changed && !this.volumeOverlay) { this.volumeSeries?.priceScale().applyOptions({ scaleMargins: { top: this.vsResult ? 0 : 0.2, bottom: this.vsResult ? 0 : 0.1 } }); this.layoutPanes(); }
   }
   private syncVolumeSmart(): void {
     const s = this.volumeSeries;

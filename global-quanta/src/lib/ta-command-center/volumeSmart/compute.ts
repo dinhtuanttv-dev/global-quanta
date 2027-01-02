@@ -23,6 +23,8 @@ export interface VolumeContext {
 
 export interface VsBar {
   date: string;
+  /** Chiều nến (đóng >= mở) — tô cột xanh / đỏ như nến. */
+  up: boolean;
   volume: number;
   usual: number | null;
   z: number | null;
@@ -98,6 +100,7 @@ function computeBars(bars: OhlcvBar[], ctx?: VolumeContext): VsBar[] {
     const tide = usual != null && mv != null && market.length >= MIN_BASE ? (usual * mv) / median(market) : null;
     return {
       date: b.date,
+      up: b.close >= b.open,
       volume: b.volume,
       usual,
       z,

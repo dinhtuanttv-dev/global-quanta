@@ -1,12 +1,15 @@
 // VOL-SMART (T-330): lớp vẽ "Khối lượng thông minh" — CHỈ trong khung khối lượng (gắn vào histogram KL), không vẽ lên chart giá.
-// Cột xám do histogram vẽ; lớp này thêm: phần vượt mức thường (xanh lơ), thoả thuận (khung rỗng), khoá trần / sàn (chấm trắng),
+// Cột xanh / đỏ theo chiều nến (nhạt) do histogram vẽ; lớp này thêm: đường mức thường, phần vượt mức thường (đậm, cùng màu), thoả thuận (khung rỗng), khoá trần / sàn (chấm trắng),
 // mực triều (vạch mảnh), hộp "chưa ngã ngũ" / "đi mà nhẹ", mức tương đương lần đầu khi thử lại đỉnh / đáy, nhịp cùng giờ.
 // Mọi thứ là MÔ TẢ, chưa kiểm định: không chữ mua / bán.
 import type { IChartApi, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesApi, ISeriesPrimitive, SeriesAttachedParameter, SeriesType, Time } from "lightweight-charts-v5";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
+import { CANDLE_DOWN, CANDLE_UP } from "../chart/indicatorStyle";
 import type { VsBar, VsBox, VsResult } from "./compute";
 
-export const VS_COLORS = { base: "#4a5563", hot: "#38bdf8", extreme: "#7dd3fc", dim: "#94a3b8", text: "#e5e7eb" } as const;
+export const VS_COLORS = { up: CANDLE_UP, down: CANDLE_DOWN, usual: "rgba(147,197,253,0.9)", dim: "#94a3b8", text: "#e5e7eb" } as const;
+/** Chỗ chừa phía trên cột (px) cho tiêu đề pane và dòng trạng thái. */
+const HEADROOM = 52;
 const FONT = "500 10px 'IBM Plex Mono', monospace";
 
 /** Khối lượng hôm thử lại cần có để đột biến bằng lần đầu; null = không có. */
@@ -63,6 +66,7 @@ class R implements IPrimitivePaneRenderer {
       ctx.save();
       ctx.lineWidth = 1;
       ctx.font = FONT;
+      this.usualLine(ctx, from, to, xOf, y);
       for (let i = from; i <= to; i++) {
         const x = xOf(i);
         if (x === null || x < -w || x > W + w) continue;
@@ -77,12 +81,28 @@ class R implements IPrimitivePaneRenderer {
     });
   }
 
+  /** Đường mức thường (trung vị 60 nến trước) — như đường trung bình khối lượng quen thuộc. */
+  private usualLine(ctx: CanvasRenderingContext2D, from: number, to: number, xOf: (i: number) => number | null, y: (v: number) => number | null) {
+    const bars = this.o.result!.bars;
+    ctx.strokeStyle = VS_COLORS.usual;
+    ctx.beginPath();
+    let on = false;
+    for (let i = from; i <= to; i++) {
+      const u = bars[i].usual, x = xOf(i), v = u === null ? null : y(u);
+      if (x === null || v === null) { on = false; continue; }
+      if (on) ctx.lineTo(x, v); else ctx.moveTo(x, v);
+      on = true;
+    }
+    ctx.stroke();
+  }
+
   private column(ctx: CanvasRenderingContext2D, b: VsBar, left: number, w: number, y: (v: number) => number | null, y0: number) {
     const top = y(b.volume);
     if (top === null) return;
+    // HIGH: đậm phần vượt mức thường. EXTREME: đậm cả cột. Màu vẫn theo chiều nến.
     if (b.level !== "NONE" && b.usual !== null) {
-      const u = y(b.usual);
-      if (u !== null && u > top) { ctx.fillStyle = b.level === "EXTREME" ? VS_COLORS.extreme : VS_COLORS.hot; ctx.fillRect(left, top, w, u - top); }
+      const u = b.level === "EXTREME" ? y0 : y(b.usual);
+      if (u !== null && u > top) { ctx.fillStyle = b.up ? VS_COLORS.up : VS_COLORS.down; ctx.fillRect(left, top, w, u - top); }
     }
     let head = top;
     if (b.deal > 0) {
@@ -106,12 +126,15 @@ class R implements IPrimitivePaneRenderer {
     const top = y(peak);
     if (top === null) return;
     const live = box.state === "OPEN";
+    // Hộp đã đóng chỉ còn một móc mảnh trên đầu cột; chữ chỉ ghi khi còn mở hoặc vừa đóng trong 10 nến.
+    const recent = live || (box.endedAt ?? 0) >= this.o.result.bars.length - 10;
     const left = a - w / 2 - 2, width = b - a + w + 4, head = Math.max(1, top - 5);
     ctx.setLineDash(box.kind === "THIN" ? [3, 3] : []);
     ctx.strokeStyle = live ? VS_COLORS.text : "rgba(148,163,184,0.45)";
-    ctx.strokeRect(left, head, width, y0 - head);
+    if (live) ctx.strokeRect(left, head, width, y0 - head);
+    else { ctx.beginPath(); ctx.moveTo(left, head + 4); ctx.lineTo(left, head); ctx.lineTo(left + width, head); ctx.lineTo(left + width, head + 4); ctx.stroke(); }
     ctx.setLineDash([]);
-    if (latest) this.label(ctx, boxLabel(box), left, head - 2, live);
+    if (latest && recent) this.label(ctx, boxLabel(box), left, head - 2, live);
   }
 
   private retest(ctx: CanvasRenderingContext2D, xOf: (i: number) => number | null, y: (v: number) => number | null, y0: number, w: number) {
@@ -174,6 +197,10 @@ export class VolumeSmartPrimitive implements ISeriesPrimitive<Time> {
   autoscaleInfo(from: number, to: number) {
     if (!this.result?.bars.length) return null;
     const max = vsPeak(this.result, from, to);
-    return max > 0 ? { priceRange: { minValue: 0, maxValue: max * 1.15 } } : null;
+    if (!(max > 0)) return null;
+    // Chừa chỗ theo CHIỀU CAO THẬT của pane (người dùng có thể kéo pane rất thấp), tối đa 45% chiều cao.
+    const h = this.series?.getPane?.().getHeight() ?? 0;
+    const head = h > 0 ? Math.min(HEADROOM, h * 0.45) : 0;
+    return { priceRange: { minValue: 0, maxValue: max * (head ? h / (h - head) : 1.4) } };
   }
 }
