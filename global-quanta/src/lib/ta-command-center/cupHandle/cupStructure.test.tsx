@@ -47,3 +47,17 @@ describe("Cốc v2: hai bậc × mọi trạng thái giữ đủ cấu trúc", (
     });
   }
 });
+
+describe("T-342 — Bộ lọc vẽ giống chart", () => {
+  const draw = (drawV2?: boolean) => renderToStaticMarkup(<CupHandleSketch bars={ohlcv(fm.bars)} cup={fm.note.cup as CupGeometry} ticker="ABC" plan={null} {...(drawV2 === undefined ? {} : { drawV2 })} />);
+  const curve = (html: string) => /<polyline points="([^"]*)"[^>]*data-testid="cup-curve"/.exec(html)![1].split(" ");
+
+  it("cờ tắt: y như không truyền; cờ bật: đường cốc là chữ U đơn điệu hai bên đáy", () => {
+    expect(draw(false)).toBe(draw());
+    const ys = curve(draw(true)).map((q) => Number(q.split(",")[1]));
+    const bottom = ys.indexOf(Math.max(...ys));
+    expect(bottom).toBeGreaterThan(0);
+    expect(ys.slice(1, bottom + 1).every((v, i) => v >= ys[i])).toBe(true);
+    expect(ys.slice(bottom + 1).every((v, i) => v <= ys[bottom + i])).toBe(true);
+  });
+});
