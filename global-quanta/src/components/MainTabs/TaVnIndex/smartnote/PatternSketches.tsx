@@ -61,11 +61,11 @@ export function ActualSvg({ s, dir, ticker, shortPivot = false }: { s: Sketch; d
           <line x1={X(shortPivot && l.kind === "pivot" ? 0.75 : 0)} y1={Y(l.y)} x2={X(1)} y2={Y(l.y)} stroke={LEVEL_COLOR[l.kind]} strokeOpacity={0.7} strokeDasharray={l.kind === "pivot" ? undefined : "3 3"} />
         </g>
       ))}
-      {s.lines.map(([a, b, c2, d], i) => <line key={i} x1={X(a)} y1={Y(b)} x2={X(c2)} y2={Y(d)} stroke="#2962FF" strokeWidth={1.5} />)}
+      {s.lines.map(([a, b, c2, d, extended], i) => <line key={i} x1={X(a)} y1={Y(b)} x2={X(c2)} y2={Y(d)} stroke="#2962FF" strokeWidth={extended ? 1 : 1.5} strokeDasharray={extended ? "3 3" : undefined} />)}
       {s.connect && s.points.length >= 2 && <polyline points={s.points.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} fill="none" stroke={c} strokeWidth={1.8} strokeLinejoin="round" />}
       {s.points.map((p, i) => (
         <g key={i}>
-          <circle cx={X(p.x)} cy={Y(p.y)} r={2.2} fill={c} />
+          <circle cx={X(p.x)} cy={Y(p.y)} r={p.inner ? 1.6 : 2.2} fill={p.inner ? "none" : c} stroke={p.inner ? c : undefined} />
           <text x={X(p.x)} y={labelY(s.points, i, Y, fs, H - padB)} fontSize={fs} fill={TEXT} textAnchor={anchor(p.x)} {...HALO}>{p.label}</text>
         </g>
       ))}

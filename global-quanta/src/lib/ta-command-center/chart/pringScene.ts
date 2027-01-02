@@ -6,10 +6,11 @@
 import type { OhlcvBar } from "../types";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
 import { patternWaves, type PatternWaves } from "../patternWaves";
+import { boundaryParts, touchLabels } from "../patterns/boundaryTouch";
 
 export interface PringScenePattern {
   type: string; label: string; dir: "bull" | "bear"; stateLabel: string; startDate: string; endDate: string;
-  points: { name: string; date: string; price: number; i?: number }[];
+  points: { name: string; date: string; price: number; i?: number; /** T-333: chạm biên (Gateway FEATURE_PATTERN_TOUCH). */ touch?: boolean }[];
   lines: { name: string; p0: number; p1: number; d0: string; d1: string }[];
   breakout: { date: string; price: number } | null; failLevel: number | null; targets: number[];
   /** Có trong dữ liệu Gateway (Pattern Scanner v2 / Pring Insight) — dùng cho đếm sóng Elliott (T-231). */
@@ -51,12 +52,14 @@ export function pringSceneItems(bars: OhlcvBar[], patterns: PringScenePattern[],
     const c = p.dir === "bull" ? GQ_COLORS.bull : GQ_COLORS.bear;
     for (const l of p.lines) {
       if (!dates.has(l.d0) || !dates.has(l.d1)) continue;
-      items.push({ kind: "segment", a: { t: l.d0, price: l.p0 }, b: { t: l.d1, price: l.p1 }, color: rgba(c, 0.75), width: 1.5 });
+      for (const s of boundaryParts(l.name, { t: l.d0, price: l.p0 }, { t: l.d1, price: l.p1 }, p.points, (t) => bars.findIndex((b) => b.date === t), (d) => d))
+        items.push({ kind: "segment", a: s.a, b: s.b, color: rgba(c, s.extended ? 0.45 : 0.75), width: s.extended ? 1 : 1.5, ...(s.extended ? { dash: [3, 3] } : {}) });
     }
-    const pts = p.points.filter((x) => dates.has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
+    const shown = touchLabels(p.points);
+    const pts = p.points.map((x, k) => ({ ...x, shown: shown[k] })).filter((x) => dates.has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
     const ew = waves ? pringShapeWaves(p, timeframe) : null;
     if (pts.length >= 2) items.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: rgba(c, 0.35), width: 1, dash: [2, 3],
-      nodeLabels: pts.map((x) => (ew ? ew.byDate.get(x.date) ?? "" : x.name)),
+      nodeLabels: pts.map((x) => (ew ? ew.byDate.get(x.date) ?? "" : x.shown)),
       label: { text: `${p.label} · ${p.stateLabel}${ew ? wavesTitleTag(ew.waves) : ""}`, color: c, priority: LABEL_PRIORITY.user } });
     // Elliott (mô tả): chỉ mức vô hiệu đếm sóng (nét liền tím) — tín hiệu / thất bại / mục tiêu vẫn theo Pring.
     if (ew?.waves.invalidation && pts.length) items.push({ kind: "hline", t1: pts[pts.length - 1].date, t2: null, price: ew.waves.invalidation.price, color: rgba(WAVE_VIOLET, 0.8), width: 1,
@@ -142,15 +145,18 @@ export function pringInsightSceneItems(bars: OhlcvBar[], shapes: PringInsightSha
         const f = (ms(first) - ms(l.d0)) / Math.max(1, ms(l.d1) - ms(l.d0));
         p0 = l.p0 + f * (l.p1 - l.p0); d0 = first; clipped = true;
       }
-      out.items.push({ kind: "segment", a: { t: snap(d0), price: p0 }, b: { t: snap(l.d1), price: l.p1 }, color: rgba(c, forming ? 0.85 : 0.75), width: 1.5, ...(forming ? { dash: [5, 4] } : {}) });
+      const ends = { a: { t: snap(d0), price: p0 }, b: { t: snap(l.d1), price: l.p1 } };
+      for (const s of forming ? [{ ...ends, extended: false }] : boundaryParts(l.name, ends.a, ends.b, p.points, (t) => dates.indexOf(t), snap))
+        out.items.push({ kind: "segment", a: s.a, b: s.b, color: rgba(c, forming ? 0.85 : s.extended ? 0.45 : 0.75), width: s.extended ? 1 : 1.5, ...(forming ? { dash: [5, 4] } : s.extended ? { dash: [3, 3] } : {}) });
     }
-    const pts = p.points.filter((x) => x.date >= first).map((x) => ({ ...x, date: snap(x.date) })).sort((a, b) => a.date.localeCompare(b.date));
+    const shown = touchLabels(p.points);
+    const pts = p.points.map((x, k) => ({ ...x, shown: shown[k] })).filter((x) => x.date >= first).map((x) => ({ ...x, date: snap(x.date) })).sort((a, b) => a.date.localeCompare(b.date));
     if (pts.length < p.points.length) clipped = true;
     const tag = forming
       ? `đang hình thành${p.distancePct != null ? ` · cách phá vỡ ${p.distancePct > 0 ? "+" : ""}${p.distancePct.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%` : ""}`
       : `xác nhận ${p.confirmDate ?? ""}${p.outcome ? ` · ${OUTCOME_VI[p.outcome.kind] ?? p.outcome.kind}` : ""}`;
     const text = `Pring · ${p.label}${role ? ` (${role})` : ""} · ${tag}`;
-    if (pts.length >= 2) out.items.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: rgba(c, 0.35), width: 1, dash: [2, 3], nodeLabels: pts.map((x) => x.name), label: { text, color: c, priority: LABEL_PRIORITY.user } });
+    if (pts.length >= 2) out.items.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: rgba(c, 0.35), width: 1, dash: [2, 3], nodeLabels: pts.map((x) => x.shown), label: { text, color: c, priority: LABEL_PRIORITY.user } });
     else { const end = snap(p.endDate); out.items.push({ kind: "text", t: end, price: p.levelNow ?? p.lines[0]?.p1 ?? bars[bars.length - 1].close, label: { text, color: c, priority: LABEL_PRIORITY.user } }); }
     if (clipped) out.clipped++;
     out.drawn++;

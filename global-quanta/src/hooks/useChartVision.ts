@@ -62,7 +62,7 @@ export function useChartVision(symbol: string | null) {
 
 // ------------------------------------------------------------------ hình học mô hình giá Pring (bảng phụ Pattern Scanner v2)
 export interface PringLine { name: string; i0: number; p0: number; i1: number; p1: number; d0: string; d1: string }
-export interface PringPatternFull { type: string; label: string; dir: "bull" | "bear"; state: string; stateLabel: string; timeframe: "D" | "W"; lines: PringLine[]; points: { name: string; date: string; price: number }[]; targets: number[] }
+export interface PringPatternFull { type: string; label: string; dir: "bull" | "bear"; state: string; stateLabel: string; timeframe: "D" | "W"; lines: PringLine[]; points: { name: string; date: string; price: number; touch?: boolean }[]; targets: number[] }
 export interface PatternDetailDoc { symbol: string; daily: PringPatternFull[]; weekly: PringPatternFull[] }
 
 export function usePatternGeometry(symbol: string | null, enabled: boolean) {

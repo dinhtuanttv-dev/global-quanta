@@ -421,7 +421,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       for (const l of it.labels ?? []) { const x = o.xAt(it.from, l.k), y = o.y(l.price); if (x !== null && y !== null) addLabel(l.label, x + 3, y + 3); }
     } else if (it.kind === "poly") {
       // SN5-A: giữ cặp (điểm, nhãn) khi lọc điểm không chiếu được — trước đây nhãn tra theo chỉ số SAU khi lọc nên lệch một vị trí.
-      const kept = it.points.map((p, k) => ({ xy: o.pt(p), label: it.nodeLabels?.[k] ?? "" })).filter((q): q is { xy: [number, number]; label: string } => q.xy !== null);
+      const kept = it.points.map((p, k) => ({ xy: o.pt(p), label: it.nodeLabels?.[k] ?? "", dot: !!it.nodeDots?.[k] })).filter((q): q is { xy: [number, number]; label: string; dot: boolean } => q.xy !== null);
       const pts = kept.map((q) => q.xy);
       if (pts.length < 1) return;
       if (it.width !== 0) {
@@ -435,7 +435,10 @@ export class Renderer implements IPrimitivePaneRenderer {
         ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(6,9,15,0.9)"; ctx.fillStyle = it.color;
         pts.forEach(([x, y], i) => {
           const t = kept[i].label;
-          if (!t) return;
+          if (!t) {
+            if (kept[i].dot) { ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.stroke(); ctx.fill(); }
+            return;
+          }
           const prev = pts[i - 1]?.[1], next = pts[i + 1]?.[1], ref = prev ?? next ?? y, yy = y < ref ? y - 7 : y + 14;
           ctx.strokeText(t, x, yy); ctx.fillText(t, x, yy);
         });
@@ -445,7 +448,7 @@ export class Renderer implements IPrimitivePaneRenderer {
         pts.forEach(([x, y], i) => {
           const prev = pts[i - 1]?.[1], next = pts[i + 1]?.[1], ref = prev ?? next ?? y;
           const isHigh = y < ref;                       // y canvas: nhỏ hơn = cao hơn
-          ctx.fillText(it.nodeLabels![i] ?? "", x, isHigh ? y - 5 : y + 11);
+          ctx.fillText(kept[i].label, x, isHigh ? y - 5 : y + 11);
         });
         ctx.textAlign = "start";
       } else if (it.nodeLabels) {
@@ -453,7 +456,7 @@ export class Renderer implements IPrimitivePaneRenderer {
         pts.forEach(([x, y], i) => {
           ctx.fillStyle = "#0F1420"; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = it.color; ctx.stroke();
-          ctx.fillStyle = it.color; ctx.textAlign = "center"; ctx.fillText(it.nodeLabels![i] ?? "", x, y + 3); ctx.textAlign = "start";
+          ctx.fillStyle = it.color; ctx.textAlign = "center"; ctx.fillText(kept[i].label, x, y + 3); ctx.textAlign = "start";
         });
       }
       const last = pts[pts.length - 1];

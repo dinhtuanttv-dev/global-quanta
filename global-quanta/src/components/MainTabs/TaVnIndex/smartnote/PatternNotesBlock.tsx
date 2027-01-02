@@ -14,6 +14,7 @@ import CupBookSchematic from "../cup/CupBookSchematic";
 import { clusterBy, type Cluster } from "../../../../lib/ta-command-center/patternNotes/patternClusters";
 import { LIFE_VI, rankByShape, type ShapeScore } from "../../../../lib/ta-command-center/patternNotes/shapeScore";
 import { fmtPrice, hollowPoints, pctFromPivot, redrawOf, signedPct, vnDay } from "../../../../lib/ta-command-center/patternNotes/noteFormat";
+import { touchCounts, touchLabels } from "../../../../lib/ta-command-center/patterns/boundaryTouch";
 import "./smartNote.css";
 
 /** modelId (Blueprint v2): mở đúng thẻ đó (VD bấm chuông trên chart -> "Xem thẻ") thay vì thẻ đầu của nhóm. */
@@ -133,11 +134,12 @@ function ModelCard({ redraw, m, ticker, bars, open, onToggle, drawn, onDraw, onS
           </figure>
           {nw && <PatternWavesCard nw={nw} />}
           {m.points.length > 0 && (
-            <p className="text-[11px] text-slate-300 leading-snug" data-testid="note-points">{m.points.map((p) => {
-              const wv = nw?.waves ? nw.byDate.get(p.date) : undefined;
-              return `${wv ? `${wv} (${p.label})` : p.label}: ${f(p.price)} (${vnDay(p.date)})`;
-            }).join(" · ")}</p>
+            <p className="text-[11px] text-slate-300 leading-snug" data-testid="note-points">{((shown) => m.points.map((p, k) => {
+              const wv = nw?.waves ? nw.byDate.get(p.date) : undefined, name = shown[k] || "trong hình";
+              return `${wv ? `${wv} (${name})` : name}: ${f(p.price)} (${vnDay(p.date)})`;
+            }))(touchLabels(m.points)).join(" · ")}</p>
           )}
+          {((n) => n && <p className="text-[11px] text-slate-400" data-testid="note-touches">Số lần chạm: biên trên {n.upper} · biên dưới {n.lower}. Điểm "trong hình" không chạm biên.</p>)(touchCounts(m.points))}
           {m.ratios.length > 0 && (
             <table className="w-full text-[11px]" data-testid="note-ratios">
               <tbody>{m.ratios.map((r, i) => (

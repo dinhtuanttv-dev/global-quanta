@@ -79,7 +79,7 @@ export function fromPring(p, evidence) {
     ...(readFeatureFlags().psv2Ew ? { role: p.role ?? null } : {}),
     dir: p.dir === "bear" ? "bear" : "bull", status: p.state, statusLabel: p.stateLabel, score: r2(p.score),
     window: { from: p.startDate, to: p.endDate },
-    points: clean((p.points ?? []).map((x) => pt(x.name, x.date, x.price))),
+    points: clean((p.points ?? []).map((x) => { const q = pt(x.name, x.date, x.price); return q && typeof x.touch === "boolean" ? { ...q, touch: x.touch } : q; })),
     lines: (p.lines ?? []).filter((l) => l.d0 && l.d1 && Number.isFinite(l.p0) && Number.isFinite(l.p1)).map((l) => ({ label: l.name, a: { date: l.d0, price: r2(l.p0) }, b: { date: l.d1, price: r2(l.p1) } })),
     zones: [],
     levels: clean([

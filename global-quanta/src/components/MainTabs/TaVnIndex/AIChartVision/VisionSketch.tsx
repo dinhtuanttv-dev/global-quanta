@@ -1,5 +1,6 @@
 // AI Chart Vision v2 — biểu đồ nến của một khung (D/W/M) vẽ bằng SVG, mọi lớp GHIM THEO NẾN (toạ độ x theo ngày của nến).
 // Mặc định chỉ hiện vùng hỗ trợ/kháng cự GẦN NHẤT (vùng đang hoạt động); MA, pivot, mọi vùng, mô hình Pring: bật bằng nút (mặc định tắt).
+import { touchLabels } from "../../../../lib/ta-command-center/patterns/boundaryTouch";
 import { useMemo } from "react";
 import type { CvBar, CvFrame, CvTimeframe, PringPatternFull } from "../../../../hooks/useChartVision";
 
@@ -102,7 +103,7 @@ export default function VisionSketch({ tf, bars, frame, ma, layers, patterns = [
             const x0 = xOf(l.d0), x1 = xOf(l.d1); if (x0 == null || x1 == null) return null;
             return <line key={l.name} x1={x0} y1={y(l.p0)} x2={x1} y2={y(l.p1)} stroke={p.dir === "bull" ? "#34d399" : "#fb7185"} strokeWidth={1.3} strokeDasharray={l.name.includes("cổ") || l.name.includes("Biên") ? undefined : "4 2"} />;
           })}
-          {p.points.map((pt) => { const cx = xOf(pt.date); return cx == null ? null : <text key={pt.name} x={cx} y={y(pt.price) - 4} textAnchor="middle" fontSize={7} fill="#e2e8f0">{pt.name}</text>; })}
+          {((shown) => p.points.map((pt, k) => { const cx = xOf(pt.date); return cx == null || !shown[k] ? null : <text key={pt.name} x={cx} y={y(pt.price) - 4} textAnchor="middle" fontSize={7} fill="#e2e8f0">{shown[k]}</text>; }))(touchLabels(p.points))}
         </g>
       ))}
       {/* giá cuối */}

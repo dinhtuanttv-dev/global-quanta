@@ -25,6 +25,15 @@ describe("OverlayPrimitive — nhãn điểm theo cặp", () => {
     expect(t.map((x) => x.text)).toEqual(["A", "C"]);
     expect(t.find((x) => x.text === "C")!.x).toBe(30);
   });
+
+  // T-333: kiểu "plain" và vòng tròn trước đây còn tra nhãn theo chỉ số sau khi lọc.
+  it.each(["plain", "circle"] as const)("kiểu %s: điểm B không chiếu được thì C vẫn mang nhãn C", (nodeStyle) => {
+    const items: SceneItem[] = [{ kind: "poly", points: [{ t: "2026-12-01", price: 100 }, { t: "2026-12-02", price: 90 }, { t: "2026-12-03", price: 95 }],
+      color: "#fff", width: 0, nodeLabels: ["A", "B", "C"], nodeStyle }];
+    const t = drawn(items, "2026-12-02");
+    expect(t.map((x) => x.text)).toEqual(["A", "C"]);
+    expect(t.find((x) => x.text === "C")!.x).toBe(30);
+  });
 });
 describe("vòng có số (thang 4 bước, T-258)", () => {
   it("số nằm giữa vòng; vòng thường không vẽ thêm chữ nào", () => {
