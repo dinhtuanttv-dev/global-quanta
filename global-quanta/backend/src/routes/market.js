@@ -64,6 +64,7 @@ import { SECTOR_ZONES_KV, ZONE_RESEARCH } from "../market/sectors/zones.js";
 import { liveTracking, PERFORMANCE_KV } from "../market/strategies/signalTracking.js";
 import { cong0SummaryHandler, cong0SymbolHandler } from "../market/cong0/cong0Service.js";
 import { featureGate, readFeatureFlags } from "../market/featureFlags.js";
+import { buildVolumeDays, readVolumePace } from "../market/volumeContext.js";
 import { CONVERGENCE_EVIDENCE_KV, convergenceEvidenceFresh } from "../market/strategies/convergenceV2.js";
 import { opsReport } from "../market/tradingMatrix/matrixOps.js";
 import { buildEventReactionStudy, buildLeadershipStudy } from "../market/research/quantEdgeStudies.js";
@@ -1346,6 +1347,19 @@ router.get("/ta-series", handle(async (req, res) => {
   const data = await rt.service.cache.wrap(key, 60_000, () => series.get({ symbol: q.ticker ?? q.symbol, range: q.range, limit: q.limit }));
   res.set("Cache-Control", "private, max-age=30");
   res.json(data);
+}));
+
+// T-330 (FEATURE_TA_VOLUME_SMART): bối cảnh cho chỉ báo Khối lượng thông minh. GET /volume-context?ticker=FPT -> { days, pace }. Tắt: 404.
+router.get("/volume-context", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "taVolumeSmart")) return;
+  const symbol = canonicalSymbol(req.query.ticker ?? req.query.symbol ?? "");
+  if (!isValidSymbol(symbol)) throw new ValidationError("Mã chứng khoán không hợp lệ.");
+  res.set("Cache-Control", "private, max-age=30");
+  if (isIndexSymbol(symbol)) return res.json({ days: [], pace: null });
+  const days = await rt.service.cache.wrap(`volume-context:${symbol}`, 5 * 60_000, () => buildVolumeDays(rt.store, symbol));
+  const pace = await rt.service.cache.wrap(`volume-pace:${symbol}`, 30_000, () => readVolumePace(rt.service, symbol));
+  res.json({ days, pace });
 }));
 
 // Nến phút N phiên gần nhất cho khung 1m/5m/15m/1H + Session Volume Profile — cùng cơ sở giá với /ta-series.

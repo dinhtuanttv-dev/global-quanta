@@ -17,6 +17,8 @@ import { OverlayPrimitive } from "./chart/OverlayPrimitive";
 import { chartTime } from "./chart/time";
 import { GQ_COLORS, rgba, type LabelBlock, type Scene } from "./chart/scene";
 import { PRICE_FMT, VOLUME_FMT, priceDigitsFor, viCrosshairTime, viPrice, viTickMark } from "./chart/viFormat";
+import { VS_COLORS, VolumeSmartPrimitive } from "./volumeSmart/VolumeSmartPrimitive";
+import type { VsResult } from "./volumeSmart/compute";
 import { CANDLE_DOWN, CANDLE_UP, TV_STYLE, macdHistColor, volumeColor } from "./chart/indicatorStyle";
 import { heikinAshi } from "./chart/heikinAshi";
 import type { PlotStyles } from "./chart/plotStyles";
@@ -502,10 +504,12 @@ export class TVChartManager {
       this.fillVolume();
     } else if (!on && this.volumeSeries) {
       if (this.volMaSeries) { this.chart.removeSeries(this.volMaSeries); this.volMaSeries = null; }
+      if (this.vsPrim) { this.volumeSeries.detachPrimitive(this.vsPrim.prim); this.vsPrim = null; } // T-330: gỡ trước khi xoá series
       this.chart.removeSeries(this.volumeSeries); // pane rỗng tự bị xoá (v5)
       this.volumeSeries = null;
     }
     this.syncVolumeMa();
+    this.syncVolumeSmart();
     this.layoutPanes();
   }
 
@@ -819,7 +823,7 @@ export class TVChartManager {
   }
 
   private volumePoint(b: OhlcvBar) {
-    return { time: toTime(b.date), value: b.volume, color: volumeColor(b.close >= b.open) };
+    return { time: toTime(b.date), value: b.volume, color: this.vsResult ? VS_COLORS.base : volumeColor(b.close >= b.open) };
   }
   private fillVolume(): void {
     this.volumeSeries?.setData(this.currentBars.map((b) => this.volumePoint(b)));
@@ -897,7 +901,10 @@ export class TVChartManager {
     // Pane giá luôn chiếm phần lớn; các pane chỉ báo chia đều phần còn lại.
     // Pha A (03/12/2026): tỷ trọng 4 : 1 (giá : mỗi pane chỉ báo), giá giữ tối thiểu 60% — 1 pane 80%, 2 pane 67%, từ 3 pane 60% (trước 78/66/58%).
     const nSub = panes.length - 1;
-    const main = nSub === 0 ? 1 : Math.max(0.6, 4 / (4 + nSub));
+    // T-330: pane KL thông minh nặng gấp đôi pane chỉ báo thường.
+    const smart = this.vsResult ? this.volumeSeries?.getPane().paneIndex() : undefined;
+    const weight = (i: number) => (i === smart ? 2 : 1), total = nSub + (smart ? 1 : 0);
+    const main = nSub === 0 ? 1 : Math.max(0.6, 4 / (4 + total));
     // SC2: tỷ lệ người dùng đã lưu (theo loại pane) thắng tỷ lệ mặc định; pane giá giữ tối thiểu 40%.
     const info = panes.length > 1 ? this.paneLayout() : [];
     const custom = info.filter((p) => p.kind !== "price").map((p) => this.savedStretch[p.kind]);
@@ -909,7 +916,7 @@ export class TVChartManager {
       return;
     }
     panes[0]?.setStretchFactor(main);
-    for (let i = 1; i < panes.length; i++) panes[i].setStretchFactor((1 - main) / (panes.length - 1));
+    for (let i = 1; i < panes.length; i++) panes[i].setStretchFactor(((1 - main) * weight(i)) / total);
   }
 
   // ---- Bàn phím: dịch chuyển/zoom qua API thời gian của thư viện -> mọi series, marker, lớp phủ di chuyển cùng nến ----
@@ -1062,6 +1069,29 @@ export class TVChartManager {
   }
   getScaleMode(): { mode: ScaleMode; inverted: boolean } { return { mode: this.scaleMode, inverted: this.inverted }; }
   /** Q3: KL chồng ở đáy pane giá (true) hay pane riêng (false). Có hiệu lực ngay nếu lớp KL đang bật. */
+  // ---- VOL-SMART (T-330): khối lượng thông minh, chỉ trong pane KL riêng. null = gỡ, trả cột về màu thường. ----
+  private vsResult: VsResult | null = null;
+  private vsPrim: { series: ISeriesApi<"Histogram">; prim: VolumeSmartPrimitive } | null = null;
+  setVolumeSmart(result: VsResult | null): void {
+    const was = this.vsResult !== null;
+    this.vsResult = result && !this.volumeOverlay ? result : null;
+    const changed = was !== (this.vsResult !== null);
+    if (changed) this.fillVolume();
+    this.syncVolumeSmart();
+    // Chừa chỗ cho dòng trạng thái phía trên cột, và cho pane KL cao hơn pane khác.
+    if (changed && !this.volumeOverlay) { this.volumeSeries?.priceScale().applyOptions({ scaleMargins: { top: this.vsResult ? 0.28 : 0.2, bottom: this.vsResult ? 0.02 : 0.1 } }); this.layoutPanes(); }
+  }
+  private syncVolumeSmart(): void {
+    const s = this.volumeSeries;
+    if (this.vsPrim && (this.vsPrim.series !== s || !this.vsResult)) {
+      if (this.vsPrim.series === s) s.detachPrimitive(this.vsPrim.prim);
+      this.vsPrim = null;
+    }
+    if (!s || !this.vsResult) return;
+    if (!this.vsPrim) { this.vsPrim = { series: s, prim: new VolumeSmartPrimitive() }; s.attachPrimitive(this.vsPrim.prim); }
+    this.vsPrim.prim.set(this.vsResult, this.vsResult.bars.map((b) => toTime(b.date)));
+  }
+
   setVolumeOverlay(on: boolean): void {
     if (on === this.volumeOverlay) return;
     this.volumeOverlay = on;
