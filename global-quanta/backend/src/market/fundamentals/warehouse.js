@@ -26,6 +26,8 @@ const key = (y, q) => y * 4 + (q - 1);
 // Tên chỉ tiêu dạng VCI <- tên chuẩn VNDirect (statementsVnd.js). Phải thu: phải thu khách hàng (doanh nghiệp), thiếu thì phải thu ngắn hạn.
 const INCOME = { revenue: (v) => v.revenue, netProfit: (v) => v.npatParent, grossProfit: (v) => v.gross };
 const BALANCE = { inventory: (v) => v.inventory, receivables: (v) => (fin(v.recvCust) ? v.recvCust : v.stRecv) };
+// T-346 (cờ filtersD1): thêm vốn chủ để CAN SLIM tính được ROE. VNDirect: vốn chủ trừ lợi ích cổ đông thiểu số, khớp LNST công ty mẹ.
+const BALANCE_D1 = { ...BALANCE, totalEquity: (v) => (fin(v.equity) ? v.equity - (fin(v.nci) ? v.nci : 0) : undefined) };
 
 /**
  * Ngày dùng được của một quý. `cafef` = { date, tier } (S8) hoặc null; `created` = ngày VNDirect tạo báo cáo KQKD quý.
@@ -49,19 +51,19 @@ export function agree(a, b, { tol = 0.01, absTol = 1e9 } = {}) {
 }
 
 /** VNDirect rec ({ tpl, quarters: [{ fiscal, created, v }] }) -> Map(key -> { year, quarter, fiscal, created, inc: {...}, bal: {...} }). */
-export function fromVnd(rec) {
+export function fromVnd(rec, balanceFields = BALANCE) {
   const out = new Map();
   for (const q of rec?.quarters ?? []) {
     const p = yq(q.fiscal); if (!p || !q.v) continue;
     const inc = {}, bal = {};
     for (const [k, f] of Object.entries(INCOME)) { const x = f(q.v); if (fin(x)) inc[k] = x; }
-    for (const [k, f] of Object.entries(BALANCE)) { const x = f(q.v); if (fin(x)) bal[k] = x; }
+    for (const [k, f] of Object.entries(balanceFields)) { const x = f(q.v); if (fin(x)) bal[k] = x; }
     out.set(key(p.year, p.quarter), { ...p, fiscal: quarterEnd(p.year, p.quarter), created: q.created ?? null, inc, bal });
   }
   return out;
 }
 /** VCI fa -> cùng dạng. */
-export function fromVci(fa) {
+export function fromVci(fa, balanceFields = BALANCE) {
   const out = new Map();
   const put = (rows, part, names) => {
     for (const r of rows ?? []) {
@@ -72,7 +74,7 @@ export function fromVci(fa) {
     }
   };
   put(fa?.income?.quarters, "inc", Object.keys(INCOME));
-  put(fa?.balance?.quarters, "bal", Object.keys(BALANCE));
+  put(fa?.balance?.quarters, "bal", Object.keys(balanceFields));
   return out;
 }
 
@@ -96,14 +98,15 @@ export function reconcile(vnd, vci, { fields = ["revenue", "netProfit"] } = {}) 
  * Hợp nhất -> `fa` dạng VCI + availableAt mỗi quý. `cafefDates`: Map(fiscal -> { date, tier }) (S8). Ưu tiên VNDirect theo từng chỉ tiêu.
  * @returns {{ fa: object, meta: { version, sources: Record<string,"VND"|"VCI">, basis: Record<string, number>, recon: object, patched: number } }}
  */
-export function mergeFundamentals({ vndRec = null, vciFa = null, cafefDates = null, minQuarters = 5 } = {}) {
-  const vnd = fromVnd(vndRec), vci = fromVci(vciFa);
+export function mergeFundamentals({ vndRec = null, vciFa = null, cafefDates = null, minQuarters = 5, filtersD1 = false } = {}) {
+  const balanceFields = filtersD1 ? BALANCE_D1 : BALANCE;
+  const vnd = fromVnd(vndRec, balanceFields), vci = fromVci(vciFa, balanceFields);
   const recon = reconcile(vnd, vci);
   const keys = [...new Set([...vnd.keys(), ...vci.keys()])].sort((a, b) => a - b);
   const count = (m, part, f) => [...m.values()].filter((o) => fin(o[part][f])).length;
   const sources = {}; let patched = 0;
   const pick = {}; // chỉ tiêu -> [nguồn chính, nguồn phụ được vá]
-  for (const [part, names] of [["inc", Object.keys(INCOME)], ["bal", Object.keys(BALANCE)]]) {
+  for (const [part, names] of [["inc", Object.keys(INCOME)], ["bal", Object.keys(balanceFields)]]) {
     for (const f of names) {
       const nv = count(vnd, part, f), nc = count(vci, part, f);
       const main = nv >= minQuarters ? "VND" : nc >= minQuarters ? "VCI" : nv >= nc ? "VND" : "VCI";
@@ -119,7 +122,7 @@ export function mergeFundamentals({ vndRec = null, vciFa = null, cafefDates = nu
   for (const k of keys) {
     const y = Math.floor(k / 4), q = (k % 4) + 1, fiscal = quarterEnd(y, q);
     const av = availability(fiscal, { cafef: cafefDates?.get?.(fiscal) ?? null, created: vnd.get(k)?.created ?? null });
-    const iRow = { year: y, quarter: q, availableAt: av.availableAt, availBasis: av.basis, disclosed: av.disclosed }, bRow = { year: y, quarter: q, availableAt: av.availableAt, availBasis: av.basis };
+    const iRow = { year: y, quarter: q, availableAt: av.availableAt, availBasis: av.basis, disclosed: av.disclosed, ...(filtersD1 ? { periodLabel: `Q${q}/${y}` } : {}) }, bRow = { year: y, quarter: q, availableAt: av.availableAt, availBasis: av.basis };
     let anyI = false, anyB = false;
     for (const [f, { part, A, B }] of Object.entries(pick)) {
       let x = A.get(k)?.[part]?.[f];
@@ -140,7 +143,7 @@ export function mergeFundamentals({ vndRec = null, vciFa = null, cafefDates = nu
  */
 export function createFundamentalsWarehouse({ vndRecOf, cafefDatesOf = () => null, log = console }) {
   let last = null;
-  function mergeMap(tickers, vciMap) {
+  function mergeMap(tickers, vciMap, { filtersD1 = false } = {}) {
     const out = new Map(), stats = { tickers: 0, vnd: 0, vciOnly: 0, basis: { CAFEF: 0, VND_CREATED: 0, EST45: 0 }, agree: [], diffTickers: [] };
     for (const t of tickers) {
       let rec = null, dates = null;
@@ -148,7 +151,7 @@ export function createFundamentalsWarehouse({ vndRecOf, cafefDatesOf = () => nul
       try { dates = cafefDatesOf(t); } catch { /* không có ngày CafeF */ }
       const vci = vciMap?.get?.(t) ?? null;
       if (!rec && !vci) continue;
-      const m = mergeFundamentals({ vndRec: rec, vciFa: vci, cafefDates: dates });
+      const m = mergeFundamentals({ vndRec: rec, vciFa: vci, cafefDates: dates, filtersD1 });
       out.set(t, m.fa);
       stats.tickers++; if (rec) stats.vnd++; else stats.vciOnly++;
       for (const [b, n] of Object.entries(m.meta.basis)) stats.basis[b] += n;

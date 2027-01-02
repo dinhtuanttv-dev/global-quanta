@@ -245,7 +245,7 @@ function handleOf(S, r, t) {
  * Cốc tay cầm tại phiên t: BREAKOUT / WEAK_BREAKOUT / SETUP, hoặc null.
  * @param opts.breakoutOnly  backtest: bỏ qua sớm khi phiên t không phải phá vỡ hợp lệ (nhanh hơn, cùng kết quả cho BREAKOUT).
  */
-export function detectCupHandleV2(S, t, { breakoutOnly = false, tiers = CUP_TIERS } = {}) {
+export function detectCupHandleV2(S, t, { breakoutOnly = false, tiers = CUP_TIERS, beyondZone = false } = {}) {
   const { H, C, V } = S;
   if (t < CH.cupMin + CH.handleMin + 2) return null;
   let r = -1;
@@ -253,7 +253,8 @@ export function detectCupHandleV2(S, t, { breakoutOnly = false, tiers = CUP_TIER
   if (r < 0) return null;
   const pivot = H[r] + hoseTick(H[r]);
   const c = C[t];
-  const crossed = c > pivot && c <= pivot * (1 + CH.buyZone) && C[t - 1] <= pivot;
+  // T-346 (beyondZone, chỉ dùng khi QUÉT): phiên phá vỡ đóng cửa quá vùng mua vẫn được ghi, để hiển thị EXTENDED.
+  const crossed = c > pivot && (beyondZone || c <= pivot * (1 + CH.buyZone)) && C[t - 1] <= pivot;
   const near = !crossed && c <= pivot && c >= pivot * (1 - CH.setupZone);
   const v50 = avg(V, t - 50, t - 1), volRatio = v50 > 0 ? V[t] / v50 : null;
   const strong = crossed && volRatio != null && volRatio >= CH.breakoutVol;
@@ -320,11 +321,11 @@ export function detectFormingCup(S, t, { tiers = CUP_TIERS } = {}) {
  * Trạng thái hiển thị tại phiên t (quét hằng ngày): phá vỡ / chờ phá vỡ hôm nay; nếu không, theo dõi phá vỡ trong 10 phiên trước
  * (POST_BREAKOUT / EXTENDED / TARGET / FAILED); nếu không, cốc đang hình thành. Backtest KHÔNG dùng hàm này.
  */
-export function scanCupHandleV2(S, t) {
+export function scanCupHandleV2(S, t, { beyondZone = false } = {}) {
   const now = detectCupHandleV2(S, t);
   if (now && now.status !== "WEAK_BREAKOUT") return now;
-  for (let k = 1; k <= CH.postBreakoutBars && t - k > 0; k++) {
-    const p = detectCupHandleV2(S, t - k, { breakoutOnly: true });
+  for (let k = beyondZone ? 0 : 1; k <= CH.postBreakoutBars && t - k > 0; k++) {
+    const p = detectCupHandleV2(S, t - k, { breakoutOnly: true, beyondZone });
     if (!p) continue;
     const bo = t - k, entry = S.C[bo], stop = cupStop(entry, p.handleLow), target = entry * (1 + CH.targetPct);
     let status = null;

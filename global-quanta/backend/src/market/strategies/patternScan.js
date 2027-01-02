@@ -11,6 +11,7 @@ import { toWeekly, weekFriday } from "./sepa/indicators.js";
 import { PRING_VALIDATION } from "./pring/validation.js";
 import { fixOn } from "./pring/fixes.js";
 import { readFeatureFlags } from "../featureFlags.js";
+import { isSessionDate } from "../calendar.js";
 
 export const PATTERNS_ENGINE = PATTERN_ENGINE;
 export const PATTERN_TIMEFRAMES = Object.freeze(["D", "W"]);
@@ -30,8 +31,21 @@ export function weeklyBars(bars) {
 /** Tuần cuối chưa trọn khi phiên cuối không phải thứ Sáu của tuần đó. */
 export const isPartialWeek = (lastDate) => Boolean(lastDate) && weekFriday(lastDate) !== lastDate;
 
+/**
+ * T-346 (cờ filtersD1): tuần chỉ "chưa trọn" khi từ sau phiên cuối đến thứ Sáu còn ngày giao dịch theo lịch nghỉ.
+ * Trước đây mọi tuần kết thúc sớm vì nghỉ lễ đều bị gắn cờ.
+ */
+export function hasSessionLeftInWeek(lastDate) {
+  if (!lastDate) return false;
+  const friday = weekFriday(lastDate);
+  for (let t = Date.parse(`${lastDate}T00:00:00Z`) + 86_400_000; new Date(t).toISOString().slice(0, 10) <= friday; t += 86_400_000) {
+    if (isSessionDate(new Date(t).toISOString().slice(0, 10))) return true;
+  }
+  return false;
+}
+
 /** Phân tích đầy đủ (khung ngày + tuần) cho một chuỗi — dùng chung cho job (rồi tóm tắt) và bảng phụ. */
-export function analyzePatterns(bars, { ended = null } = {}) {
+export function analyzePatterns(bars, { ended = null, filtersD1 = readFeatureFlags().filtersD1 } = {}) {
   const S = preparePattern(bars);
   const endedD = ended ? [] : null, endedW = ended ? [] : null;
   const daily = S.n > 60 ? scanPatterns(S, S.n - 1, { ended: endedD }) : [];
@@ -40,7 +54,7 @@ export function analyzePatterns(bars, { ended = null } = {}) {
   if (ended) for (const [list, timeframe] of [[endedD, "D"], [endedW, "W"]]) {
     for (const p of list) ended.push({ type: p.type, label: p.label, timeframe, dir: p.dir, startDate: p.startDate, endDate: p.endDate, failDate: p.failure?.date ?? null });
   }
-  const partialWeek = isPartialWeek(bars.at(-1)?.date);
+  const partialWeek = (filtersD1 ? hasSessionLeftInWeek : isPartialWeek)(bars.at(-1)?.date);
   const wkTag = fixOn("WARN") && partialWeek ? { partialWeek: true } : {}; // T-230 M3: mô hình tuần tính trên nến tuần chưa trọn
   return {
     daily: daily.map((p) => ({ ...p, timeframe: "D" })),

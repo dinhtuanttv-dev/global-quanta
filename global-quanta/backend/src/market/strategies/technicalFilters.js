@@ -9,6 +9,7 @@
 //   - Quét một lần sau ATC (job scanStrategies) và lưu KV `strategies:<id>`; API đọc KV.
 
 import { mapLimit } from "../util.js";
+import { readFeatureFlags } from "../featureFlags.js";
 
 import { CS_ENGINE, buildCsEvidence, buildRsTable, marketContextM, scanCanSlimV2 } from "./canSlimV2.js";
 import { buildEvidence, marketContext, scanBaseBreakoutV2 } from "./baseBreakoutV2.js";
@@ -117,7 +118,7 @@ function compareResults(strategy, a, b) {
  * @param loadSeries    hoặc truyền thẳng (symbol) => Promise<{ bars, priceBasis }>
  * @returns {Record<strategy, doc>}
  */
-export async function runTechnicalFilters(service, { seriesSource, loadSeries, strategies = STRATEGY_IDS, concurrency = 6, criteria = screenerCriteria(), withEvidence = true, now = Date.now } = {}) {
+export async function runTechnicalFilters(service, { seriesSource, loadSeries, strategies = STRATEGY_IDS, concurrency = 6, criteria = screenerCriteria(), withEvidence = true, now = Date.now, filtersD1 = readFeatureFlags().filtersD1 } = {}) {
   for (const s of strategies) if (!ALL_STRATEGY_IDS.includes(s)) throw failure(404, `Chiến lược không hợp lệ: ${s}.`);
   if (typeof loadSeries !== "function" && typeof seriesSource?.prepare !== "function") throw failure(503, "Chưa cấu hình nguồn chuỗi giá điều chỉnh.");
 
@@ -147,11 +148,11 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
   if (strategies.includes("camslim") || strategies.includes("sepa")) {
     faMap = typeof service.store.getFundamentals === "function" ? await service.store.getFundamentals(loaded.map((s) => s.item.ticker)) : new Map();
     // P3 (FW-v1): hợp nhất VCI với kho KQKD VNDirect + ngày công bố thật (CafeF / VNDirect) — lỗi kho hợp nhất -> giữ VCI như cũ.
-    if (service.fundWarehouse) { try { faMap = service.fundWarehouse.mergeMap(loaded.map((s) => s.item.ticker), faMap); } catch (error) { console.warn(`[fw] hợp nhất lỗi: ${error.message}`); } }
+    if (service.fundWarehouse) { try { faMap = service.fundWarehouse.mergeMap(loaded.map((s) => s.item.ticker), faMap, { filtersD1 }); } catch (error) { console.warn(`[fw] hợp nhất lỗi: ${error.message}`); } }
   }
   if (strategies.includes("camslim")) {
     const rsTable = buildRsTable(new Map(loaded.filter((s) => s.bars.length >= 253).map((s) => [s.item.ticker, { bars: s.bars, sector: s.item.sector }])));
-    canslim = { faMap, rsTable, market: marketContextM(indexBars), indexBars };
+    canslim = { faMap, rsTable, market: marketContextM(indexBars), indexBars, ...(filtersD1 ? { beyondZone: true } : {}) };
   }
   if (!dataAsOf) throw failure(503, "Chưa tải được chuỗi giá của mã nào trong universe.");
 
