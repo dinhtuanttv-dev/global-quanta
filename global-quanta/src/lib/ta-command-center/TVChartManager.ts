@@ -907,11 +907,7 @@ export class TVChartManager {
     const main = nSub === 0 ? 1 : Math.max(0.6, 4 / (4 + total));
     // SC2: tỷ lệ người dùng đã lưu (theo loại pane) thắng tỷ lệ mặc định; pane giá giữ tối thiểu 40%.
     const info = panes.length > 1 ? this.paneLayout() : [];
-    // T-330: pane KL thông minh không thấp hơn 22% dù bố cục đã lưu đặt thấp (chỉ lúc dựng bố cục; vẫn kéo tay được).
-    const custom = info.filter((p) => p.kind !== "price").map((p) => {
-      const saved = this.savedStretch[p.kind];
-      return saved != null && smart !== undefined && p.kind === "volume" ? Math.max(saved, 0.22) : saved;
-    });
+    const custom = info.filter((p) => p.kind !== "price").map((p) => this.savedStretch[p.kind]);
     if (custom.length && custom.every((x) => x != null)) {
       const sum = Math.min(0.6, custom.reduce((a, b) => a + (b as number), 0));
       const scale = sum / custom.reduce((a, b) => a + (b as number), 0);

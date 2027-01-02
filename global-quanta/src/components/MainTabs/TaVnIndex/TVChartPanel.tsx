@@ -844,8 +844,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   useEffect(() => {
     if (!tvApi) return;
     if (vsOn) {
-      tvApi.setVolumeOverlay(false); // KL thông minh ở pane riêng, không chồng lên giá
-      tvApi.setVolumeVisible(true);
+      // Dựng pane một lần lúc bật: gọi lại theo từng tick sẽ xếp pane lại và cắt ngang thao tác kéo.
+      if (vsApplied.current !== tvApi) { tvApi.setVolumeOverlay(false); tvApi.setVolumeVisible(true); } // KL thông minh ở pane riêng, không chồng lên giá
       tvApi.setVolumeSmart(vsResult);
       vsApplied.current = tvApi;
     } else if (vsApplied.current === tvApi) {
