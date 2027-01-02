@@ -190,7 +190,7 @@ export function evaluateCs(S, t, ctx = {}, weights = WEIGHTS, { scan = false } =
   // Backtest: chỉ phiên phá vỡ hợp lệ (nhanh); quét: đủ trạng thái hiển thị (đang hình thành / sau phá vỡ …).
   // ctx.cupTier (backtest): "oneil" = chỉ bậc Chuẩn O'Neil (CH-r1, y nguyên); "extended" = chỉ lệnh của bậc Mở rộng (CH-r2).
   const tiers = ctx.cupTier === "oneil" ? ["oneil"] : CUP_TIERS;
-  const p = scan ? scanCupHandleV2(S, t) : detectCupHandleV2(S, t, { breakoutOnly: !!ctx.breakoutOnly, tiers });
+  const p = scan ? scanCupHandleV2(S, t, { beyondZone: !!ctx.beyondZone }) : detectCupHandleV2(S, t, { breakoutOnly: !!ctx.breakoutOnly, tiers });
   if (!p || (ctx.cupTier && (p.cup?.tier ?? "oneil") !== ctx.cupTier)) return { status: null };
   const date = S.date[t];
   const f = ctx.fa ? fundamentalFactors(ctx.fa, date) : null;
