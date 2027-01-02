@@ -73,6 +73,8 @@ const withSeason = (rows: typeof CATALOG): typeof CATALOG => rows.flatMap((c) =>
 /** T-292 (cờ taTimeEvents): đặt ngay sau ADX / Mùa vụ. */
 const TIME_ROW: (typeof CATALOG)[number] = { key: "timeEvents", group: "trend", desc: "Thời điểm và sự kiện — ngày công bố, phiên cuối còn quyền, GDKHQ, tiền về, KQKD dự kiến; mua phiên nào thì hàng về phiên nào (mô tả, không phải tín hiệu)", kw: "thời điểm sự kiện cổ tức gdkhq quyền kqkd kết quả kinh doanh t+2 hàng về event dividend earnings" };
 const CATALOG_SEASON = withSeason(CATALOG), CATALOG_BASE_MAP_SEASON = withSeason(CATALOG_BASE_MAP);
+/** T-330 (cờ taVolumeSmart): đặt ngay sau TB khối lượng. */
+const VOL_SMART_ROW: (typeof CATALOG)[number] = { key: "volSmart", group: "volume", desc: "Độ bất thường, thoả thuận, khoá trần / sàn, khối lượng lớn mà giá đứng, thử lại đỉnh / đáy, nhịp cùng giờ — tất cả trong khung khối lượng, khung Ngày (mô tả, chưa kiểm định)", kw: "khối lượng thông minh smart volume bất thường rvol đột biến cạn kiệt thoả thuận" };
 /** T-150 (C6, cờ taStudiesV2): 10 chỉ báo chỉ có dạng "bản" (không có lớp gốc) — chọn để thêm / chỉnh bản ở cột phải. */
 export const V2_CATALOG: { type: StudyType; group: Exclude<Group, "fav"> }[] = [
   { type: "keltner", group: "volatility" }, { type: "donchian", group: "volatility" }, { type: "vwap", group: "volume" }, { type: "ad", group: "volume" },
@@ -82,11 +84,12 @@ export const V2_CATALOG: { type: StudyType; group: Exclude<Group, "fav"> }[] = [
 const FAV_KEY = "gq.ta.indicatorFav.v1";
 const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
-export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies, studiesV2, baseMap = false, drawV2 = false, season = false, timeEvents = false }: {
+export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies, studiesV2, baseMap = false, drawV2 = false, season = false, timeEvents = false, volSmart = false }: {
   /** T-238: cờ mtfBaseMap — có lớp Nền giá trong danh sách. */ baseMap?: boolean;
   /** T-249: cờ taDrawV2 — hình vẽ tay không còn là lớp bật / tắt. */ drawV2?: boolean;
   /** T-253: cờ taSeason — có Mùa vụ trong danh sách. */ season?: boolean;
   /** T-292: cờ taTimeEvents. */ timeEvents?: boolean;
+  /** T-330: cờ taVolumeSmart. */ volSmart?: boolean;
   open: boolean; onClose: () => void; state: LayerState; onToggle: (k: LayerKey) => void;
   settings: Omit<ComponentProps<typeof IndicatorSettingsForm>, "initial" | "only">;
   /** Mở thẳng tới chỉ báo này (nút ⚙ trên chú giải). */
@@ -117,7 +120,10 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
     return n;
   });
   const listed = season ? (baseMap ? CATALOG_BASE_MAP_SEASON : CATALOG_SEASON) : baseMap ? CATALOG_BASE_MAP : CATALOG;
-  const catalog = useMemo(() => (timeEvents ? listed.flatMap((c) => (c.key === "adx" ? [c, TIME_ROW] : [c])) : listed), [timeEvents, listed]);
+  const catalog = useMemo(() => {
+    const c1 = timeEvents ? listed.flatMap((c) => (c.key === "adx" ? [c, TIME_ROW] : [c])) : listed;
+    return volSmart ? c1.flatMap((c) => (c.key === "volMa" ? [c, VOL_SMART_ROW] : [c])) : c1;
+  }, [timeEvents, listed, volSmart]);
   const rows = useMemo(() => {
     const t = norm(q.trim());
     return catalog.filter((c) => !(drawV2 && c.group === "drawing") && (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))

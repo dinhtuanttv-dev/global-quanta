@@ -24,6 +24,9 @@ import LayerMenu, { LAYER_LABEL, layerGroupsFor } from "./workspace/LayerMenu";
 import ObjectList from "./workspace/ObjectList";
 import CommandPalette, { ShortcutsDialog, type Command } from "./workspace/CommandPalette";
 import ChartLegend, { type LegendKey } from "./workspace/ChartLegend";
+import { computeVolumeSmart } from "../../../lib/ta-command-center/volumeSmart/compute";
+import { volumeStatusLine } from "../../../lib/ta-command-center/volumeSmart/statusLine";
+import { useVolumeContext } from "../../../hooks/useVolumeContext";
 import IndicatorPicker, { CATALOG } from "./workspace/IndicatorPicker";
 import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, V2_ONLY_KINDS, movePoint, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import { TouchGate } from "../../../lib/ta-command-center/drawing/touchGate";
@@ -436,9 +439,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [tvApi, setTvApi] = useState<TVChartManager | null>(null);
   // TA-T3: kiểu biểu đồ · thang giá · KL chồng lên giá (Q3) — áp lại mỗi khi chart được dựng lại (đổi mã / khung).
   const [chartPrefs, setChartPrefs] = useChartPrefs();
+  const { taVolumeSmart } = useMarketFeatures(); // T-330
+  const tvSmartRef = useRef(false); // pane KL do khối lượng thông minh giữ (effect lớp chạy trước phần tính)
   useEffect(() => {
     if (!tvApi) return;
-    tvApi.setVolumeOverlay(chartPrefs.volOverlay);
+    tvApi.setVolumeOverlay(chartPrefs.volOverlay && !tvSmartRef.current);
     tvApi.setChartType(chartPrefs.type);
     tvApi.setScaleMode(chartPrefs.scale, chartPrefs.inverted);
   }, [tvApi, chartPrefs]);
@@ -768,7 +773,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   useEffect(() => {
     const tv = tvManagerRef.current;
     if (!tv || !layerState) return;
-    tv.setVolumeVisible(layerState.volume);
+    tv.setVolumeVisible(layerState.volume || (layerState.volSmart && tvSmartRef.current));
     tv.setRsiVisible(layerState.rsi);
   }, [layerState]);
   useEffect(() => { tvManagerRef.current?.setRsi(rsiResult.series); }, [rsiResult]);
@@ -829,6 +834,27 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const formingOf = (tf: Timeframe) => lastBarForming(tf, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday) || Boolean(liveBar), (tf === "4H" ? hours.live : intraday.live) || Boolean(liveBar), nowTick);
   const forming = formingOf(timeframe);
   useEffect(() => { tvApi?.setFormingLast(forming); }, [tvApi, forming, currentBars, displayBars]);
+  // T-330 (cờ taVolumeSmart): khối lượng thông minh — chỉ khung Ngày, chỉ vẽ trong pane KL. Tắt: không tải, không tính, pane KL y như main.
+  const vsOn = taVolumeSmart === true && Boolean(layerState?.volSmart) && timeframe === "D";
+  tvSmartRef.current = vsOn;
+  const vsContext = useVolumeContext(ticker, vsOn);
+  const vsResult = useMemo(() => (vsOn && displayBars.length ? computeVolumeSmart(displayBars, vsContext ?? undefined, { forming }) : null), [vsOn, displayBars, vsContext, forming]);
+  // Chỉ đụng tới pane KL khi đang bật hoặc vừa tắt: cờ / lớp tắt thì effect này không gọi gì (y như main).
+  const vsApplied = useRef<TVChartManager | null>(null);
+  useEffect(() => {
+    if (!tvApi) return;
+    if (vsOn) {
+      tvApi.setVolumeOverlay(false); // KL thông minh ở pane riêng, không chồng lên giá
+      tvApi.setVolumeVisible(true);
+      tvApi.setVolumeSmart(vsResult);
+      vsApplied.current = tvApi;
+    } else if (vsApplied.current === tvApi) {
+      vsApplied.current = null;
+      tvApi.setVolumeSmart(null); // gỡ TRƯỚC khi trả KL về chỗ cũ
+      tvApi.setVolumeOverlay(chartPrefs.volOverlay);
+      tvApi.setVolumeVisible(Boolean(layerState?.volume));
+    }
+  }, [tvApi, vsOn, vsResult, layerState?.volume, chartPrefs.volOverlay]);
   const iq = intraday.quality;
   const minIntraday = iq?.coarse && iq.effectiveResolution ? iq.effectiveResolution : null;
   useEffect(() => {
@@ -1085,6 +1111,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (!x) return paneValue(kind, i);
     return studyValueAt(x.d, i, (v) => (x.s.type === "atr" ? viPrice(v, priceDigits) : x.s.type === "ad" ? fmtBig(v) : x.s.type === "trix" ? v.toFixed(3).replace(".", ",") : v.toFixed(1).replace(".", ",")));
   } : paneValue), [paneValue, studyById, priceDigits]);
+  // T-330: dòng trạng thái của pane KL — nến cuối: câu kết luận + nhịp cùng giờ; nến cũ: chỉ số đo của nến đó.
+  const vsStatus = useMemo(() => (vsResult ? { volume: (i: number) => volumeStatusLine(vsResult, i) } : undefined), [vsResult]);
   const paneTitleAll = useMemo(() => {
     const base: Partial<Record<PaneKind, string>> = paneTitles(ind);
     for (const { s } of studyData) if (isPaneStudy(s.type)) base[s.id] = studyLabel(s);
@@ -2011,7 +2039,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // TA-T7 (D5): điện thoại (< 760px) — tối đa 2 pane chỉ báo mở, pane khác gập thành dải mỏng; thanh chip chọn pane mở.
   const compactMode = wsWidth > 0 && wsWidth < 760;
-  const paneSig = `${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${chartPrefs.volOverlay}`;
+  const paneSig = `${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${chartPrefs.volOverlay}${layerState?.volSmart}`;
   useEffect(() => {
     const tv = tvManagerRef.current;
     if (!tv) return;
@@ -2109,7 +2137,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     <Popover testid="layers-menu-btn" panelTestid="layers-menu" label="Lớp & pane" title="Lớp & pane" icon={<Layers3 className="w-3.5 h-3.5" />} width={420} align="end"
       active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster" && (k !== "baseMap" || baseMapEnabled) && (k !== "season" || taSeason === true) && (k !== "timeEvents" || taTimeEvents === true))}>
       {taToolbarV2 && <div className="mb-2">{structureBtn}</div>}
-      <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} settings={settingsProps} />
+      <LayerMenu volSmart={taVolumeSmart === true} state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} settings={settingsProps} />
       {baseMapSettingsBtn}
     </Popover>
   );
@@ -2542,7 +2570,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   };
   const CLASSIC_ORDER: DockTab[] = ["structure", ...(baseMapEnabled ? ["basemap" as const] : []), "methods", "elliott", timeEnabled ? "time" : "backtest", "flow", "priceaction", "log"];
 
-  const legendKey = `${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`; // đổi khi số pane hoặc kích thước đổi
+  const legendKey = `${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${layerState?.volSmart}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`; // đổi khi số pane hoặc kích thước đổi
   return (
     <section ref={wsRef} className="ws" data-testid="ta-workspace" data-layout={classic ? "classic" : "workspace"} data-drawings={primitives.length} data-selected={selectedId ?? ""} data-mode={isMobile ? "mobile" : inspectorMode} aria-label={`Không gian phân tích biểu đồ ${ticker}`}>
       {/* 1. Thanh đầu: mã · giá · khung · khoảng nhìn · nguồn dữ liệu · preset · lưu */}
@@ -2687,7 +2715,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="ws-stage" ref={setStageEl} data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
           {bm.card}
           <SmcObOverlay layers={layerState} smc={smc} timeframe={timeframe} onToggle={toggleLayer} />
-          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValueAll} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={legendKey}
+          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={vsResult ? { ...paneNotes, volume: VOL_SMART_NOTE } : paneNotes} paneValue={paneValueAll} paneStatus={vsStatus} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={legendKey}
             onClosePane={closeLegend} onSettings={legendSettings} hasSettings={(k) => isStudyId(k) || CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k as LayerKey])} live={legendLive} paneTools={paneToolsUi} />
           {taChartExtras && !classic && <BarCountdown tv={tvApi} timeframe={timeframe} active={forming} />}
           <div className="ws-chips">
@@ -2951,14 +2979,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{shapeKinds.map((k) => shapeButton(k, true))}</div>
         <div className="flex gap-1 mt-2">{editButtons}{taDrawV2 && <button type="button" className="ws-btn" aria-pressed={magnetOn} onClick={onMagnet} data-testid="sheet-snap"><Magnet className="w-3.5 h-3.5" />Bám giá: {SNAP_LABEL[v2.snap]}</button>}</div>
       </Modal>
-      {layerState && <IndicatorPicker baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
+      {layerState && <IndicatorPicker volSmart={taVolumeSmart === true} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
         plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined}
         studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined}
         studiesV2={taMultiStudy && taStudiesV2 ? { focus: pickerStudy } : undefined} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
-        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} dense settings={settingsProps} />}
+        {layerState && <LayerMenu volSmart={taVolumeSmart === true} state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} dense settings={settingsProps} />}
         {baseMapSettingsBtn}
         <div className="flex flex-wrap gap-1 mt-2">{confluenceBtn}{structureBtn}</div>
       </Modal>
@@ -3077,6 +3105,9 @@ export function paneValueReader(src: {
 }
 
 /** R3: ghi chú nguồn cho từng pane — Order Flow luôn ghi rõ là ƯỚC LƯỢNG và tỷ lệ nến tick thật / BVC. */
+// T-330: chú thích ⓘ của pane KL khi bật khối lượng thông minh.
+const VOL_SMART_NOTE = "Khối lượng thông minh · mô tả, chưa kiểm định. Xanh: phần vượt mức thường · khung rỗng trên cột: thoả thuận · chấm trắng: phiên khoá trần / sàn · vạch mảnh: mức kỳ vọng theo cả thị trường · khung liền: khối lượng lớn mà giá đứng · khung đứt: giá đi mà khối lượng nhẹ · khung chấm: mức tương đương lần đầu tại đỉnh / đáy cũ.";
+
 export function paneNotesFor(
   orderFlow: { coverage: { tickBars: number; bvcBars: number; tickPct: number } } | null,
   coverage: { requestedSessions: number; tickSessions: number } | null, nBars: number, basis: string | null,

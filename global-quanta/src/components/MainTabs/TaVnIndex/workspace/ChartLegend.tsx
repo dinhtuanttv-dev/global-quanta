@@ -28,9 +28,10 @@ const fmtD = (d: string) => { const [y, m, dd] = d.slice(0, 10).split("-"); cons
 /** Tên dòng chú giải của từng lớp phủ giá (mỗi chỉ báo một dòng như TradingView). */
 const EXTRA_TITLE: Partial<Record<LayerKey, string>> = { ichimoku: "Ichimoku 9/26/52" }; // các lớp khác: nhãn giá trị đã là tên (EMA 21, BB, SuperTrend)
 
-export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, onClosePane, paneNotes = {}, paneValue, paneTitle = {}, priceExtras, onSettings, hasSettings = () => true, live, paneTools }: {
+export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, onClosePane, paneNotes = {}, paneStatus, paneValue, paneTitle = {}, priceExtras, onSettings, hasSettings = () => true, live, paneTools }: {
   tv: TVChartManager | null; bars: OhlcvBar[]; ticker: string; timeframe: string; layoutKey: string; onClosePane: (k: LegendKey) => void;
   /** TA-T5: nút ⚙ mở tham số của chỉ báo (như TradingView) — chỉ hiện khi hasSettings(k). */ onSettings?: (k: LegendKey) => void; hasSettings?: (k: LegendKey) => boolean;
+  /** T-330: dòng trạng thái riêng dưới tiêu đề pane (xuống dòng được — tiêu đề pane thì cắt chữ). */ paneStatus?: Partial<Record<PaneKind, (index: number) => string | null>>;
   /** R3: nguồn + giới hạn của từng pane (VD Order Flow: ước lượng, tỷ lệ tick / BVC). */ paneNotes?: Partial<Record<PaneKind, string>>;
   /** 25/10: giá trị EMA / MA / Ichimoku tại nến dưới crosshair (dòng thứ hai của chú giải). */
   priceExtras?: (index: number) => { label: string; color: string; value: string; group?: LegendKey }[];
@@ -105,6 +106,10 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
           {hidden > 0 && <span className="ws-chip-warn" title="Lớp phủ giới hạn số nhãn để không chồng chữ — phóng to hoặc tắt bớt lớp để xem thêm" data-testid="labels-hidden">+{hidden} nhãn ẩn</span>}
         </div>
       )}
+      {b && paneStatus && panes.filter((p) => p.kind !== "price" && !(maxed && maxed !== p.kind) && p.height >= 60).map((p) => {
+        const text = paneStatus[p.kind]?.(b.index);
+        return text ? <div key={`st-${p.kind}`} className="ws-pane-status" style={{ top: p.top + 22 }} data-testid={`pane-status-${p.kind}`}>{text}</div> : null;
+      })}
       {panes.filter((p) => p.kind !== "price").map((p, i, subs) => (maxed && maxed !== p.kind) ? null : (
         <div key={`${p.kind}-${p.index}`} className={`ws-pane-title${live ? " ws-pane-title-live" : ""}${live?.isHidden(paneKey(p.kind as Exclude<PaneKind, "price">)) ? " is-hidden" : ""}`} style={{ top: p.top + 4, ...(p.fit && p.height >= 45 && (tv?.pricePaneSize().width ?? 0) >= 560 ? { left: 88 } : {}) }} data-testid={`pane-title-${p.kind}`}
           onMouseEnter={live ? () => live.onHover(paneKey(p.kind as Exclude<PaneKind, "price">)) : undefined} onMouseLeave={live ? () => live.onHover(null) : undefined}
