@@ -35,6 +35,8 @@ export const TV_STYLE = {
 
 /** Cột khối lượng theo chiều nến (Q1), 50% như TradingView. */
 export const volumeColor = (up: boolean) => a(up ? CANDLE_UP : CANDLE_DOWN, 0.5);
+/** T-330: cột nền của khối lượng thông minh — nhạt hơn để phần bất thường (đậm) nổi lên. */
+export const volumeColorSmart = (up: boolean) => a(up ? CANDLE_UP : CANDLE_DOWN, 0.4);
 
 /** Histogram MACD 4 sắc độ như TradingView (dương tăng / dương giảm / âm giảm / âm tăng) bằng màu dự án (Q1). */
 export function macdHistColor(v: number, prev: number | null): string {

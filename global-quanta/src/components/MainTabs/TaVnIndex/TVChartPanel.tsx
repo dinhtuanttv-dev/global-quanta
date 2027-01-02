@@ -3106,7 +3106,7 @@ export function paneValueReader(src: {
 
 /** R3: ghi chú nguồn cho từng pane — Order Flow luôn ghi rõ là ƯỚC LƯỢNG và tỷ lệ nến tick thật / BVC. */
 // T-330: chú thích ⓘ của pane KL khi bật khối lượng thông minh.
-const VOL_SMART_NOTE = "Khối lượng thông minh · mô tả, chưa kiểm định. Xanh: phần vượt mức thường · khung rỗng trên cột: thoả thuận · chấm trắng: phiên khoá trần / sàn · vạch mảnh: mức kỳ vọng theo cả thị trường · khung liền: khối lượng lớn mà giá đứng · khung đứt: giá đi mà khối lượng nhẹ · khung chấm: mức tương đương lần đầu tại đỉnh / đáy cũ.";
+const VOL_SMART_NOTE = "Khối lượng thông minh · mô tả, chưa kiểm định. Cột xanh / đỏ: nến tăng / giảm · đường xanh nhạt: mức thường (trung vị 60 nến) · phần đậm: vượt mức thường (đậm cả cột: cực lớn) · khung rỗng trên cột: thoả thuận · chấm trắng: phiên khoá trần / sàn · vạch mảnh: mức kỳ vọng theo cả thị trường · khung liền: khối lượng lớn mà giá đứng · khung đứt: giá đi mà khối lượng nhẹ · khung chấm: mức tương đương lần đầu tại đỉnh / đáy cũ.";
 
 export function paneNotesFor(
   orderFlow: { coverage: { tickBars: number; bvcBars: number; tickPct: number } } | null,
