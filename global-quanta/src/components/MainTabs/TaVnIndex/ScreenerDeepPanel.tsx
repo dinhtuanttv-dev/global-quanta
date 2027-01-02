@@ -14,6 +14,7 @@ import { elliottMtf } from "../../../lib/quant-core/elliott/mtf";
 import { ELLIOTT_VN_NOTE } from "../../../lib/quant-core/elliott/vnValidation";
 import PatternSketch from "./PatternSketch";
 import CupHandleSketch from "./cup/CupHandleSketch";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import CupStatusBadge from "./cup/CupStatusBadge";
 import type { StructureSummaryRow } from "../../../hooks/useStructure";
 import { StructureDeepBlock } from "./StructureCells";
@@ -155,6 +156,7 @@ interface Props {
 }
 
 export default function ScreenerDeepPanel({ strategy, result, doc, onClose, onOpenChart, onOpenVision, structureRow }: Props) {
+  const { cupDrawV2 } = useMarketFeatures(); // T-342: Bộ lọc vẽ cốc tay cầm giống chart
   const series = useTaSeries(result.ticker);
   const { data: vol } = useVolumeAnalysis(result.ticker);
   // Elliott chạy trên trình duyệt (quant-core) — chỉ khi dòng được mở.
@@ -243,7 +245,7 @@ export default function ScreenerDeepPanel({ strategy, result, doc, onClose, onOp
             ? <div className="text-[10px] text-slate-500 py-10 text-center">Đang tải nến…</div>
             : series.error && !series.bars.length
               ? <div role="alert" className="text-[10px] text-rose-300 py-10 text-center">Không tải được nến {result.ticker}: {String((series.error as Error)?.message ?? series.error)}</div>
-              : p?.cup ? <CupHandleSketch bars={series.bars} cup={p.cup} ticker={result.ticker} plan={result.plan ?? null} />
+              : p?.cup ? <CupHandleSketch bars={series.bars} cup={p.cup} ticker={result.ticker} plan={result.plan ?? null} drawV2={cupDrawV2} />
                 : <PatternSketch bars={series.bars} result={result} strategy={strategy} />}
         </Card>
 

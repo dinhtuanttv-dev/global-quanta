@@ -102,6 +102,7 @@ import { alertTagRect, bellHitBox } from "../../../lib/ta-command-center/chart/O
 import { futureDates } from "../../../lib/ta-command-center/chart/futureDates";
 import { patternFullSceneItems } from "../../../lib/ta-command-center/chart/patternFullScene";
 import { cupHandleSceneItems } from "../../../lib/ta-command-center/chart/cupHandleScene";
+import { cupHandleSceneV2Items } from "../../../lib/ta-command-center/chart/cupHandleSceneV2";
 import { ihsSceneItems } from "../../../lib/ta-command-center/chart/ihsScene";
 import { sepaSceneItems } from "../../../lib/ta-command-center/chart/sepaScene";
 import { patternSketchSceneItems } from "../../../lib/ta-command-center/chart/patternSketchScene";
@@ -440,6 +441,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // TA-T3: kiểu biểu đồ · thang giá · KL chồng lên giá (Q3) — áp lại mỗi khi chart được dựng lại (đổi mã / khung).
   const [chartPrefs, setChartPrefs] = useChartPrefs();
   const { taVolumeSmart } = useMarketFeatures(); // T-330
+  const { cupDrawV2 } = useMarketFeatures(); // T-342
   const tvSmartRef = useRef(false); // pane KL do khối lượng thông minh giữ (effect lớp chạy trước phần tính)
   useEffect(() => {
     if (!tvApi) return;
@@ -1331,10 +1333,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date), { planLevels: true, ...(patternWavesOn ? { waves: true } : {}) });
     // IHS: Vai đầu vai ngược -> đủ lớp như IhsSketch của bảng (đường cổ + chạm, 3 giai đoạn, mức phá vỡ, LAST FULL DAY, mục tiêu).
     if (noteDrawn.ihs) return ihsSceneItems(noteDrawn.ihs, currentBars.map((b) => b.date));
-    if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
-      { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null });
+    if (noteDrawn.cup) {
+      const plan = { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null };
+      // T-342 (cờ cupDrawV2): chữ U trơn + tay cầm tham khảo, chỉ khung Ngày. Tắt: lớp vẽ cũ, y như main.
+      if (cupDrawV2 && timeframe === "D") return cupHandleSceneV2Items(noteDrawn.cup, currentBars.filter((b) => !(b as { partial?: boolean }).partial), plan);
+      return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date), plan);
+    }
     return noteSceneItems(noteDrawn, currentBars.map((b) => b.date));
-  }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, ticker, patternWavesOn]);
+  }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, ticker, patternWavesOn, cupDrawV2, timeframe]);
   const cupCf = useMemo(() => (noteDrawn?.cup && notesDaily ? cupConfluence(noteDrawn.cup, notesDaily) : []), [noteDrawn, notesDaily]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {

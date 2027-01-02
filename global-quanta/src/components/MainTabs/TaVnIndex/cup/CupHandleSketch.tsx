@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import type { CupGeometry } from "../../../../lib/ta-command-center/cupHandle/cupGeometry";
+import { referenceHandle, uCurve } from "../../../../lib/ta-command-center/cupHandle/cupDrawV2";
 import CupBookSchematic from "./CupBookSchematic";
 import CupChecklist from "./CupChecklist";
 
@@ -21,7 +22,8 @@ const pct = (v: number | null | undefined, d = 1) => (v == null ? "—" : `${v >
 export interface CupPlan { entry: number; stop: number; target: number; buyZoneTop?: number; provisional?: boolean }
 interface Level { price: number; label: string; color: string; dash?: string; band?: [number, number]; x0?: number }
 
-export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: OhlcvBar[]; cup: CupGeometry; ticker: string; plan: CupPlan | null }) {
+/** `drawV2` (cờ cupDrawV2, T-342): vẽ giống chart — chữ U trơn, tay cầm nét đứt khi bộ lọc báo đang hình thành. Tắt: như cũ. */
+export default function CupHandleSketch({ bars, cup, ticker, plan, drawV2 = false }: { bars: OhlcvBar[]; cup: CupGeometry; ticker: string; plan: CupPlan | null; drawV2?: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [compact, setCompact] = useState(false);
@@ -33,6 +35,13 @@ export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: Ohl
     setCompact(el.clientWidth < 520);
     return () => ro.disconnect();
   }, []);
+
+  const ref = useMemo(() => {
+    if (!drawV2) return null;
+    const closed = bars.filter((b) => !(b as { partial?: boolean }).partial);
+    const h = referenceHandle(cup, closed);
+    return h ? { ...h, from: closed[h.r].date, lowDate: closed[h.low].date, to: closed[closed.length - 1].date } : null;
+  }, [bars, cup, drawV2]);
 
   const m = useMemo(() => {
     const i0 = bars.findIndex((b) => b.date >= cup.priorLow.date);
@@ -46,7 +55,8 @@ export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: Ohl
     const forming = cup.status === "FORMING";
     const buyTop = plan?.buyZoneTop ?? cup.pivot * 1.05;
     const levels: Level[] = [
-      { price: cup.pivot, label: `${forming ? "Pivot dự kiến" : "Pivot"} ${fmt(cup.pivot)}`, color: INK, dash: "5 3" },
+      { price: cup.pivot, label: `${ref ? "Pivot của bộ lọc" : forming ? "Pivot dự kiến" : "Pivot"} ${fmt(cup.pivot)}`, color: ref ? MUTED : INK, dash: "5 3" },
+      ...(ref ? [{ price: ref.buy, label: `Mua ${fmt(ref.buy)} · bộ lọc chưa nhận`, color: ACCENT, dash: "5 4" }] : []),
       ...(!forming ? [{ price: buyTop, label: "Vùng mua (pivot → +5%)", color: UP, band: [cup.pivot, buyTop] as [number, number] }] : []),
       ...(!forming && plan ? [
         { price: plan.stop, label: `Cắt lỗ ${fmt(plan.stop)}`, color: DOWN, dash: "2 3" },
@@ -59,7 +69,7 @@ export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: Ohl
     const pad = (hi - lo) * 0.07; lo -= pad; hi += pad;
     const vmax = Math.max(1, ...view.map((b) => b.volume ?? 0));
     return { from, view, levels, lo, hi, vmax, forming, cropped };
-  }, [bars, cup, plan]);
+  }, [bars, cup, plan, ref]);
 
   if (!m) return <div className="text-[10px] text-slate-500 py-6 text-center">Chưa đủ dữ liệu nến để dựng cốc tay cầm.</div>;
   const { view, levels, lo, hi, vmax, forming, cropped } = m;
@@ -75,9 +85,11 @@ export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: Ohl
   };
   const xd = (d: string | null | undefined) => { const i = iOf(d); return i == null ? null : x(i); };
   const last = view.length - 1;
-  const iL = iOf(cup.leftLip.date), iB = iOf(cup.cupLow.date), iR = iOf(cup.rightLip.date), iH = iOf(cup.handleLow?.date), iP = iOf(cup.priorLow.date);
+  const iL = iOf(cup.leftLip.date), iB = iOf(cup.cupLow.date), iR = iOf(ref ? ref.from : cup.rightLip.date), iH = iOf(cup.handleLow?.date), iP = iOf(cup.priorLow.date);
   const iBo = iOf(cup.breakout?.date);
-  const curve = cup.curve.map((p) => { const i = iOf(p.date); return i == null ? null : `${x(i)},${y(p.price)}`; }).filter(Boolean).join(" ");
+  const rightPrice = ref ? ref.peak : cup.rightLip.price;
+  const uPoints = drawV2 && iL != null && iB != null && iR != null ? uCurve(view, iL, iB, iR, cup.leftLip.price, cup.cupLow.price, rightPrice) : [];
+  const curve = (uPoints.length ? uPoints.map((p) => ({ date: p.t, price: p.price })) : cup.curve).map((p) => { const i = iOf(p.date); return i == null ? null : `${x(i)},${y(p.price)}`; }).filter(Boolean).join(" ");
   const aid = `cup-arr-${ticker}`;
 
   // Nhãn mức giá bên phải: giãn để không chồng.
@@ -138,7 +150,7 @@ export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: Ohl
             <g>
               <line x1={x(iL)} x2={x(iR)} y1={y(cup.leftLip.price)} y2={y(cup.leftLip.price)} stroke={MUTED} strokeDasharray="1 3" />
               <text x={iB != null ? (x(iB) + x(iR)) / 2 : x(iR)} y={Math.max(y(cup.leftLip.price) + 13, 46)} fontSize={9.5} fill={INK} textAnchor="middle" data-testid="cup-offleft">
-                {forming ? `hiện tại ${pct(cup.offLeftPct)} so môi trái` : `môi phải ${pct(cup.offLeftPct)} so môi trái`}
+                {ref ? `môi phải ${pct((ref.peak / cup.leftLip.price - 1) * 100)} so môi trái` : forming ? `hiện tại ${pct(cup.offLeftPct)} so môi trái` : `môi phải ${pct(cup.offLeftPct)} so môi trái`}
               </text>
             </g>
           )}
@@ -168,8 +180,15 @@ export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: Ohl
               )}
             </g>
           )}
+          {/* tay cầm khi bộ lọc chưa nhận: nét đứt */}
+          {ref && iR != null && (
+            <g data-testid="cup-ref-handle">
+              {[ref.top, ref.bottom].map(([a, z], k) => <line key={k} x1={x(iR)} y1={y(a)} x2={x(iOf(ref.to) ?? last)} y2={y(z)} stroke={ACCENT} strokeWidth={1.3} strokeDasharray="4 3" />)}
+              <text x={x(last)} y={Math.min(PH - 2, y(ref.trough) + 22)} fontSize={9.5} fill={ACCENT} textAnchor="end">tay cầm {ref.bars} phiên{ref.tooLong ? " (quá 25)" : ""} · −{ref.depth.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%</text>
+            </g>
+          )}
           {/* điểm mô hình */}
-          {([[iP, cup.priorLow.price, "Đáy trước"], [iL, cup.leftLip.price, "Môi trái"], [iB, cup.cupLow.price, "Đáy cốc"], [iR, cup.rightLip.price, forming ? "Hiện tại" : "Môi phải"], [iH, cup.handleLow?.price ?? null, "Đáy tay cầm"]] as [number | null, number | null, string][])
+          {([[iP, cup.priorLow.price, "Đáy trước"], [iL, cup.leftLip.price, "Môi trái"], [iB, cup.cupLow.price, "Đáy cốc"], [iR, rightPrice, forming && !ref ? "Hiện tại" : "Môi phải"], [ref ? iOf(ref.lowDate) : iH, ref ? ref.trough : cup.handleLow?.price ?? null, "Đáy tay cầm"]] as [number | null, number | null, string][])
             .filter(([i, p]) => i != null && p != null).map(([i, p, name]) => {
               const below = name.startsWith("Đáy");
               return (
