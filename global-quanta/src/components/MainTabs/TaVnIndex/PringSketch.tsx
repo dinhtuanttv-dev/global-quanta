@@ -1,6 +1,7 @@
 // Pattern Scanner v2 — mô phỏng mô hình Pring TRÊN GIÁ THẬT (SVG), mọi lớp ghim theo nến (x theo ngày của nến):
 // biên / viền cổ, các điểm mô hình, đường cong (đáy/đỉnh tròn), điểm phá vỡ + xác nhận, mức thất bại 50%, mục tiêu 1×/2×/3× (log),
 // đỉnh tam giác, khối lượng với thanh phá vỡ tô sáng. Chỉ vẽ mô hình đang chọn (không lớp chỉ báo nào khác).
+import { boundaryParts, touchLabels } from "../../../lib/ta-command-center/patterns/boundaryTouch";
 import { useMemo } from "react";
 import type { CompactBar, PatternFull } from "../../../hooks/usePatterns";
 import { apexPriceAt } from "../../../lib/ta-command-center/patterns/apex";
@@ -69,18 +70,20 @@ export default function PringSketch({ bars, p }: { bars: CompactBar[]; p: Patter
         const ext = xBo != null && bo != null && xBo > x1 && i1v !== i0v ? { x: xBo, v: l.p0 + ((l.p1 - l.p0) * (bo - i0v)) / (i1v - i0v) } : null;
         return (
           <g key={l.name} data-testid="pring-line">
-            <line x1={x0} y1={y(l.p0)} x2={x1} y2={y(l.p1)} stroke="#e2e8f0" strokeWidth={1.3} />
+            {boundaryParts(l.name, { t: l.d0, price: l.p0 }, { t: l.d1, price: l.p1 }, p.points, (d) => idx.get(d) ?? 0, (d) => d).map((s, k) => (
+              <line key={k} x1={xd(s.a.t) ?? x0} y1={y(s.a.price)} x2={xd(s.b.t) ?? x1} y2={y(s.b.price)} stroke="#e2e8f0" strokeWidth={s.extended ? 1 : 1.3} strokeDasharray={s.extended ? "3 3" : undefined} />
+            ))}
             {ext && inView(ext.v) && <line x1={x1} y1={y(l.p1)} x2={ext.x} y2={y(ext.v)} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 3" />}
             <text x={x0 + 2} y={y(l.p0) - 3} fontSize={7.5} fill="#cbd5e1">{l.name}</text>
           </g>
         );
       })}
       {curve && <polyline points={curve} fill="none" stroke="#a78bfa" strokeWidth={1.4} data-testid="pring-curve" />}
-      {p.points.map((pt) => { const cx = xd(pt.date); if (cx == null) return null; return (
+      {((shown) => p.points.map((pt, k) => { const cx = xd(pt.date); if (cx == null) return null; return (
         <g key={pt.name} data-testid="pring-point">
-          <circle cx={cx} cy={y(pt.price)} r={2.8} fill="#f8fafc" stroke="#0f172a" strokeWidth={0.6} />
-          <text x={cx} y={y(pt.price) - 6} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#f8fafc">{pt.name}</text>
-        </g>); })}
+          <circle cx={cx} cy={y(pt.price)} r={shown[k] ? 2.8 : 1.8} fill="#f8fafc" stroke="#0f172a" strokeWidth={0.6} />
+          {shown[k] && <text x={cx} y={y(pt.price) - 6} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#f8fafc">{shown[k]}</text>}
+        </g>); }))(touchLabels(p.points))}
       {p.apexDate && xd(p.apexDate) != null && <circle cx={xd(p.apexDate)!} cy={y(apexPriceAt(p.lines, (d) => idx.get(d), idx.get(p.apexDate)!) ?? p.levelNow ?? p.points[0].price)} r={2} fill="#fbbf24" data-testid="pring-apex"><title>Đỉnh tam giác</title></circle>}
       {/* mức thất bại & mục tiêu: từ điểm phá vỡ (hoặc cuối mô hình) tới nến cuối */}
       {p.failLevel != null && inView(p.failLevel) && (() => { const x0 = xBo ?? xd(p.endDate) ?? PL; return (

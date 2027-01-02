@@ -1333,7 +1333,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (noteDrawn.ihs) return ihsSceneItems(noteDrawn.ihs, currentBars.map((b) => b.date));
     if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
       { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null });
-    return noteSceneItems(noteDrawn);
+    return noteSceneItems(noteDrawn, currentBars.map((b) => b.date));
   }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, ticker, patternWavesOn]);
   const cupCf = useMemo(() => (noteDrawn?.cup && notesDaily ? cupConfluence(noteDrawn.cup, notesDaily) : []), [noteDrawn, notesDaily]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);

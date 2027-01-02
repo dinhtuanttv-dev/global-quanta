@@ -31,7 +31,7 @@ export function toMapItem(shape, ctx) {
   const forming = shape.kind === "forming";
   const unclear = forming && shape.bidirectional === true; // chưa phá vỡ + hai chiều: không biết tiếp diễn hay đảo chiều (R N3, patterns.js:188)
   const geometry = {
-    points: (shape.points ?? []).map((p) => ({ name: p.name, date: p.date, price: p.price })),
+    points: (shape.points ?? []).map((p) => ({ name: p.name, date: p.date, price: p.price, ...(typeof p.touch === "boolean" ? { touch: p.touch } : {}) })),
     lines: (shape.lines ?? []).map((l) => ({ name: l.name, d0: l.d0, p0: l.p0, d1: l.d1, p1: l.p1 })),
     curve: shape.curve ?? null,
     band: shape.startDate && shape.endDate ? { start: shape.startDate, end: shape.endDate } : null,
@@ -81,7 +81,7 @@ const noteStatus = (s) => (BREAKOUT_STATUS.has(s) ? "breakout" : s === "TARGET" 
 export function noteModelToMapItem(m, ctx = {}) {
   const asOf = m.asOf ?? ctx.asOf ?? m.window?.to;
   const status = noteStatus(m.status);
-  const points = (m.points ?? []).map((p) => ({ name: p.label, date: p.date, price: p.price }));
+  const points = (m.points ?? []).map((p) => ({ name: p.label, date: p.date, price: p.price, ...(typeof p.touch === "boolean" ? { touch: p.touch } : {}) }));
   const lines = (m.lines ?? []).map((l) => ({ name: l.label, d0: l.a.date, p0: l.a.price, d1: l.b.date, p1: l.b.price }));
   const zones = (m.zones ?? []).map((z) => ({ label: z.label, from: z.from, to: z.to ?? null, low: z.low, high: z.high }));
   const named = (m.levels ?? []).map((l) => ({ label: l.label, kind: l.kind, price: l.price }));

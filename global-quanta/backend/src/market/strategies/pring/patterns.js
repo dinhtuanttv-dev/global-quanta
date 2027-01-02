@@ -6,6 +6,7 @@
 
 import { PRING } from "./config.js";
 import { atrPctAt, closesInside, fitBoundary, lineThrough, priorTrend, touchTol, volumeSlope } from "./core.js";
+import { readFeatureFlags } from "../../featureFlags.js";
 import { fixOn as on } from "./fixes.js";
 
 const P = (S, p, name) => ({ name, i: p.i, date: S.date[p.i], price: p.price });
@@ -116,7 +117,7 @@ function headShoulders(S, t, piv) {
       sameSideExtremeIdx: top ? (t1.price < t2.price ? t1.i : t2.i) : (t1.price > t2.price ? t1.i : t2.i),
       checks: [
         { key: "rsVol", label: "KL vai phải thấp hơn rõ so với vai trái và đầu (ch7)", ok: vRs < Math.min(vLs, vHd), value: Math.min(vLs, vHd) ? vRs / Math.min(vLs, vHd) : null },
-        { key: "neckSlope", label: neck.slope === 0 ? "Viền cổ ngang" : `Viền cổ dốc ${neck.slope * s > 0 ? "lên" : "xuống"}${(top ? neck.slope < 0 : neck.slope > 0) ? " — phá vỡ ở điểm thấp nhất, mạnh hơn (ch7)" : ""}`, ok: true, value: neck.slope },
+        { key: "neckSlope", label: neck.slope === 0 ? "Viền cổ ngang" : `Viền cổ dốc ${neck.slope > 0 ? "lên" : "xuống"}${(top ? neck.slope < 0 : neck.slope > 0) ? ` — phá vỡ ở điểm ${top ? "thấp" : "cao"} nhất, mạnh hơn (ch7)` : ""}`, ok: true, value: neck.slope },
       ],
     });
   }
@@ -127,6 +128,8 @@ function headShoulders(S, t, piv) {
 
 function boundaries(S, t, piv, degree = "intermediate") {
   const out = [];
+  // T-333 (FEATURE_PATTERN_TOUCH): đánh dấu điểm có chạm biên hay không (chỉ thêm trường hiển thị, không đổi nhận dạng).
+  const mark = readFeatureFlags().patternTouch;
   for (let len = 4; len <= 8; len++) for (let k = Math.max(0, piv.length - 10); k + len <= piv.length; k++) {
     const w = piv.slice(k, k + len), highs = w.filter((p) => p.type === "H"), lows = w.filter((p) => p.type === "L");
     if (highs.length < 2 || lows.length < 2) continue;
@@ -150,9 +153,9 @@ function boundaries(S, t, piv, degree = "intermediate") {
       if (degree === "minor" && W > PRING.wedge.smallMax) continue;
       if (on("I06")) { // I06 V2: đường phá = cực trị (đỉnh cao nhất / đáy thấp nhất)
         const hiMax = Math.max(...highs.map((p) => p.price)), loMin = Math.min(...lows.map((p) => p.price));
-        out.push(mk(S, "RECTANGLE", "rect", 1, a, b, horiz(hiMax), horiz(bot), hgt, up.touches + lo.touches, w, true));
-        out.push(mk(S, "RECTANGLE", "rect", -1, a, b, horiz(top), horiz(loMin), hgt, up.touches + lo.touches, w, true));
-      } else for (const d of [1, -1]) out.push(mk(S, "RECTANGLE", "rect", d, a, b, horiz(top), horiz(bot), hgt, up.touches + lo.touches, w, true));
+        out.push(mk(S, "RECTANGLE", "rect", 1, a, b, horiz(hiMax), horiz(bot), hgt, up.touches + lo.touches, w, true, mark));
+        out.push(mk(S, "RECTANGLE", "rect", -1, a, b, horiz(top), horiz(loMin), hgt, up.touches + lo.touches, w, true, mark));
+      } else for (const d of [1, -1]) out.push(mk(S, "RECTANGLE", "rect", d, a, b, horiz(top), horiz(bot), hgt, up.touches + lo.touches, w, true, mark));
       continue;
     }
     if (conv) {
@@ -186,7 +189,7 @@ function boundaries(S, t, piv, degree = "intermediate") {
       || (on("I16WU") && type === "RISING_WEDGE"); // T-232: chỉ nêm tăng được xét thêm hướng lên
     const dirs = bidir ? [1, -1] : [dir];
     for (const d of dirs) {
-      const g = mk(S, type, family, d, a, b, up.line, lo.line, height, up.touches + lo.touches, w, dirs.length > 1);
+      const g = mk(S, type, family, d, a, b, up.line, lo.line, height, up.touches + lo.touches, w, dirs.length > 1, mark);
       if (smallWedge && g.role !== "continuation") g.channelWedge = true; // I09 W1 -> chỉ cảnh báo (WARN), không loại
       g.apexIdx = apex;
       if (family === "wedge") g.label2 = W <= PRING.wedge.smallMax ? "nêm nhỏ (2–8 tuần)" : W >= PRING.wedge.largeMin ? "nêm lớn (≥ 4 tháng)" : "nêm trung";
@@ -196,7 +199,7 @@ function boundaries(S, t, piv, degree = "intermediate") {
   return out;
 }
 
-function mk(S, type, family, dir, a, b, up, lo, height, touches, w, bidirectional) {
+function mk(S, type, family, dir, a, b, up, lo, height, touches, w, bidirectional, mark = false) {
   const level = dir > 0 ? up.value : lo.value, opposite = dir > 0 ? lo.value : up.value;
   const pr = prior(S, a, dir, height);
   // phá vỡ cùng chiều xu hướng trước = tiếp diễn; ngược chiều = đảo chiều (ch6)
@@ -206,7 +209,11 @@ function mk(S, type, family, dir, a, b, up, lo, height, touches, w, bidirectiona
     type, family, dir, role, startIdx: a, endIdx: b, level, opposite, height, invalidation: null, touches, bidirectional,
     ...(on("I05") ? { oppositeFail: !bidirectional } : {}), // I05
     ...pr, priorOk: role === "continuation" ? true : pr.priorOk,
-    points: w.map((p) => P(S, p, p.type === "H" ? `Đỉnh ${highs.indexOf(p) + 1}` : `Đáy ${lows.indexOf(p) + 1}`)),
+    points: w.map((p) => {
+      const point = P(S, p, p.type === "H" ? `Đỉnh ${highs.indexOf(p) + 1}` : `Đáy ${lows.indexOf(p) + 1}`);
+      // Cùng tiêu chí "chạm" với fitBoundary, đo trên đúng đường được vẽ (chữ nhật: đường ngang).
+      return mark ? { ...point, touch: Math.abs(p.price - (p.type === "H" ? up : lo).value(p.i)) <= touchTol(S, p.i, p.price) } : point;
+    }),
     lines: [lineOut("Biên trên", up, a, b), lineOut("Biên dưới", lo, a, b)],
     sameSideExtremeIdx: (dir > 0 ? highs.reduce((m, p) => (p.price > m.price ? p : m)) : lows.reduce((m, p) => (p.price < m.price ? p : m))).i,
     checks: [{ key: "vol", label: "KL co lại trong mô hình (ch6, ch9)", ok: volumeSlope(S, a, b) < 0, value: volumeSlope(S, a, b) }],

@@ -36,7 +36,7 @@ export type SceneShape =
   | { kind: "segment"; a: ScenePoint; b: ScenePoint; color: string; width?: number; dash?: number[]; arrow?: boolean }
   // nodeStyle "halo" (TA-T6b): như "plain" nhưng chữ 10px có viền tối — đọc được trên nền nến (mẫu hình / Elliott của thanh vẽ).
   // nodeStyle "plain" (DW6): nhãn chữ nhỏ không khung tròn, đặt trên đỉnh / dưới đáy; width 0 = không vẽ đường nối.
-  | { kind: "poly"; points: ScenePoint[]; color: string; width?: number; dash?: number[]; nodeLabels?: string[]; nodeStyle?: "circle" | "plain" | "halo"; label?: SceneLabel }
+  | { kind: "poly"; points: ScenePoint[]; color: string; width?: number; dash?: number[]; nodeLabels?: string[]; nodeStyle?: "circle" | "plain" | "halo"; /** T-333 (halo): điểm trong hình, vẽ chấm nhỏ không số. */ nodeDots?: boolean[]; label?: SceneLabel }
   // Volume Profile: histogram ngang neo từ nến t1 tới nến t2 (độ dài thanh = KL/KL max × widthFrac × bề rộng [t1,t2]).
   | { kind: "profile"; t1: string; t2: string; bins: { low: number; high: number; volume: number }[]; maxVolume: number;
       vaLow: number; vaHigh: number; widthFrac: number; color: string; vaColor: string }

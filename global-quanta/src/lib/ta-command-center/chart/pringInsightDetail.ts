@@ -13,6 +13,7 @@ import { GQ_COLORS, rgba, type SceneItem } from "./scene";
 import { EVIDENCE_VI, UNCLEAR_VI } from "./insightMap";
 import { mondayOf, pringShapeWaves, ROLE_VI, WAVE_VIOLET, wavesTitleTag, type PringInsightSceneResult, type PringInsightShape, type PringWaveOpts } from "./pringScene";
 import { futureDates } from "./futureDates";
+import { boundaryParts, clearLineLabel, hasTouch, isInner, touchLabels } from "../patterns/boundaryTouch";
 
 /** Số nến tương lai tối đa của mức kịch bản (đang hình thành). */
 export const FORMING_LEVEL_BARS = 6;
@@ -78,10 +79,13 @@ export function insightDetailSceneItems(bars: OhlcvBar[], shape: PringInsightSha
     }
     const i0 = at(d0), i1 = Math.min(at(l.d1), dates.length - 1);
     edges.push({ i0, p0, i1, p1: l.p1 });
-    I.push({ kind: "segment", a: { t: all[i0], price: p0 }, b: { t: all[i1], price: l.p1 }, color: INK, width: 1.5, ...(forming ? { dash: [5, 4] } : {}) });
+    // T-333: mô hình đã xác nhận -> liền giữa điểm chạm, đứt phần kéo thêm (đang hình thành vốn đã nét đứt cả đường).
+    const ends = { a: { t: all[i0], price: p0 }, b: { t: all[i1], price: l.p1 } };
+    for (const s of forming ? [{ ...ends, extended: false }] : boundaryParts(l.name, ends.a, ends.b, p.points, at, snap))
+      I.push({ kind: "segment", a: s.a, b: s.b, color: s.extended ? rgba(INK, 0.6) : INK, width: s.extended ? 1 : 1.5, ...(forming ? { dash: [5, 4] } : s.extended ? { dash: [3, 3] } : {}) });
     // T-064 PR3: biên nằm trên giá -> nhãn phía trên, dưới giá -> phía dưới (không đè lên nến tại điểm đầu biên).
     const above = p0 >= (bars[Math.min(i0, dates.length - 1)]?.close ?? p0);
-    I.push({ kind: "text", t: all[i0], price: p0, dy: above ? -8 : 14, label: { text: l.name, color: "#cbd5e1", priority: DETAIL_PRIORITY.point - 2 } });
+    I.push({ kind: "text", t: all[i0], price: p0, dy: clearLineLabel(above ? -8 : 14, d0, p0, p.points), label: { text: l.name, color: "#cbd5e1", priority: DETAIL_PRIORITY.point - 2 } });
     // Cột cờ không phải biên -> không kéo tới phá vỡ (kiểm ảnh VIC khung tuần 19/12: vệt chéo vô nghĩa lên đỉnh chart).
     if (boIdx != null && i1 !== i0 && boIdx > i1 && l.name !== "Cột cờ")
       I.push({ kind: "segment", a: { t: all[i1], price: l.p1 }, b: { t: all[boIdx], price: p0 + ((l.p1 - p0) * (boIdx - i0)) / (i1 - i0) }, color: rgba(INK, 0.7), width: 1, dash: [3, 3] });
@@ -97,13 +101,14 @@ export function insightDetailSceneItems(bars: OhlcvBar[], shape: PringInsightSha
   // 4) Điểm mô hình (halo) + nhãn ngắn tên mô hình.
   // T-231 (FEATURE_PSV2_EW): nhãn sóng ghép theo ngày GỐC của điểm (trước khi kẹp vào nến).
   const ew = waves ? pringShapeWaves(p, timeframe) : null;
-  const pts = p.points.filter((x) => x.date >= first).map((x) => ({ ...x, wave: ew?.byDate.get(x.date) ?? "", date: snap(x.date) })).sort((a, b) => a.date.localeCompare(b.date));
+  const shown = touchLabels(p.points), marked = hasTouch(p.points);
+  const pts = p.points.map((x, k) => ({ ...x, shown: shown[k] })).filter((x) => x.date >= first).map((x) => ({ ...x, wave: ew?.byDate.get(x.date) ?? "", date: snap(x.date) })).sort((a, b) => a.date.localeCompare(b.date));
   if (pts.length < p.points.length) clipped = true;
   const role = p.role ? ROLE_VI[p.role] ?? p.role : null;
   // T-066 PR4: "chưa rõ hướng" thay vai trò khi hai chiều chưa phá vỡ; nhãn bằng chứng nổi trên chart (mọi mô hình vẫn hiện, không ẩn).
   const roleTxt = p.unclear ? UNCLEAR_VI : role, evTxt = p.evidence ? EVIDENCE_VI[p.evidence] : null;
   const name = { text: `${p.label}${roleTxt ? ` · ${roleTxt}` : ""}${evTxt ? ` · ${evTxt}` : ""}${ew ? wavesTitleTag(ew.waves) : ""}`, color: c, priority: DETAIL_PRIORITY.shape };
-  if (pts.length) I.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => (ew ? x.wave : x.name)), nodeStyle: "halo" });
+  if (pts.length) I.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => (ew ? x.wave : x.shown)), nodeStyle: "halo", ...(marked ? { nodeDots: pts.map(isInner) } : {}) });
   // T-064 PR3 (kiểm ảnh VIC 19/12): tên mô hình ở ĐẦU TRÁI, trên điểm cao nhất của mô hình (trước đây neo điểm cuối -> tràn mép phải, bị bỏ).
   const top = Math.max(...pts.map((x) => x.price), ...p.lines.flatMap((l) => [l.p0, l.p1]).filter(Number.isFinite));
   I.push({ kind: "text", t: snap(p.startDate < first ? first : p.startDate), price: Number.isFinite(top) ? top : p.levelNow ?? bars[bars.length - 1].close, dy: -22, label: name });

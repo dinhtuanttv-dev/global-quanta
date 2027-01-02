@@ -8,7 +8,7 @@ import type { IhsGeometry } from "../lib/ta-command-center/ihs/ihsTypes";
 import { renameNoteLevels } from "../lib/ta-command-center/patternNotes/levelLabels";
 
 export type NoteSource = "patterns" | "camslim" | "ihs" | "base-breakout" | "sepa" | "convergence";
-export interface NotePoint { label: string; date: string; price: number }
+export interface NotePoint { label: string; date: string; price: number; /** T-333: chạm biên (Gateway FEATURE_PATTERN_TOUCH). */ touch?: boolean }
 export interface NoteLine { label: string; a: { date: string; price: number }; b: { date: string; price: number } }
 export interface NoteZone { label: string; from: string; to: string | null; low: number; high: number }
 export interface NoteLevel { label: string; kind: "pivot" | "stop" | "target" | "entry" | "invalid" | "ref"; price: number }

@@ -11,6 +11,7 @@ import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
 import { mondayOf } from "./pringScene";
 import { futureDates } from "./futureDates";
 import { apexPriceAt } from "../patterns/apex";
+import { boundaryParts, clearLineLabel, hasTouch, isInner, touchLabels } from "../patterns/boundaryTouch";
 import { countedEnd, patternWaves, type PatternWaves } from "../patternWaves";
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
@@ -39,8 +40,9 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
   for (const l of p.lines ?? []) {
     if (!has(l.d0) || !has(l.d1)) continue;
     const i0 = I(l.d0), i1 = I(l.d1);
-    out.push({ kind: "segment", a: { t: md(l.d0), price: l.p0 }, b: { t: md(l.d1), price: l.p1 }, color: INK, width: 1.5 });
-    out.push({ kind: "text", t: md(l.d0), price: l.p0, dy: -8, label: { text: l.name, color: "#cbd5e1", priority: pr - 4 } });
+    for (const s of boundaryParts(l.name, { t: md(l.d0), price: l.p0 }, { t: md(l.d1), price: l.p1 }, p.points ?? [], (t) => idx.get(t) ?? 0, md))
+      out.push({ kind: "segment", a: s.a, b: s.b, color: s.extended ? rgba(INK, 0.6) : INK, width: s.extended ? 1 : 1.5, ...(s.extended ? { dash: [3, 3] } : {}) });
+    out.push({ kind: "text", t: md(l.d0), price: l.p0, dy: clearLineLabel(-8, l.d0, l.p0, p.points ?? []), label: { text: l.name, color: "#cbd5e1", priority: pr - 4 } });
     // Kéo dài: CHỈ tới điểm phá vỡ, như PringSketch của Bộ lọc (SN5-A / Q1 16/12/2026: bỏ đoạn kéo +5 phiên khi chưa phá vỡ).
     const to = bo;
     if (to != null && i1 !== i0 && to > i1) out.push({ kind: "segment", a: { t: md(l.d1), price: l.p1 }, b: { t: all[to], price: l.p0 + ((l.p1 - l.p0) * (to - i0)) / (i1 - i0) }, color: rgba(INK, 0.7), width: 1, dash: [3, 3] });
@@ -50,12 +52,13 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
     for (let k = 0; k <= p.curve.N && i0 + k < all.length; k++) { const x = k / p.curve.N; pts.push({ t: all[i0 + k], price: Math.exp(p.curve.c0 + p.curve.b1 * x + p.curve.q * x * x) }); }
     if (pts.length >= 2) out.push({ kind: "poly", points: pts, color: "#a78bfa", width: 1.4 });
   }
-  const pts = (p.points ?? []).filter((x) => has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
+  const shown = touchLabels(p.points ?? []), marked = hasTouch(p.points ?? []);
+  const pts = (p.points ?? []).map((x, k) => ({ ...x, shown: shown[k] })).filter((x) => has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
   const ew = opts.waves ? wavesOf(p) : null;
   // Nhãn sóng ghép theo chỉ số nến của điểm (i) — điểm không thuộc cách đếm để trống.
   const waveAt = new Map<number, string>();
   if (ew) [...(p.points ?? [])].sort((a, b) => a.i - b.i).forEach((x, k) => waveAt.set(x.i, ew.labels[k] ?? ""));
-  if (pts.length) out.push({ kind: "poly", points: pts.map((x) => ({ t: md(x.date), price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => (ew ? waveAt.get(x.i) ?? "" : x.name)), nodeStyle: "halo" });
+  if (pts.length) out.push({ kind: "poly", points: pts.map((x) => ({ t: md(x.date), price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => (ew ? waveAt.get(x.i) ?? "" : x.shown)), nodeStyle: "halo", ...(marked ? { nodeDots: pts.map(isInner) } : {}) });
   if (ew && p.apexDate && has(p.apexDate)) out.push({ kind: "vline", t: md(p.apexDate), color: rgba(GQ_COLORS.amber, 0.4), dash: [1, 4],
     label: { text: "Hội tụ", color: GQ_COLORS.amber, priority: pr - 6 } });
   else if (p.apexDate && has(p.apexDate)) out.push({ kind: "ring", t: md(p.apexDate), price: apexPriceAt(p.lines ?? [], (d) => (has(d) ? I(d) : null), I(p.apexDate)) ?? p.levelNow ?? pts[0]?.price ?? 0, color: GQ_COLORS.amber, r: 3, dashed: true,

@@ -7,6 +7,7 @@ import type { DrawnPrimitive } from "../DrawingManager";
 import type { SceneItem } from "../chart/scene";
 import { LABEL_PRIORITY } from "../chart/scene";
 import type { NoteBar, NoteLevel, NoteModel } from "../../../hooks/usePatternNotes";
+import { boundaryParts, hasTouch, isInner, touchLabels } from "../patterns/boundaryTouch";
 
 const BULL = "#34d399", BEAR = "#fb7185", LINE = "#2962FF", AMBER = "#f59e0b";
 export const LEVEL_COLOR: Record<NoteLevel["kind"], string> = { pivot: "#e2e8f0", entry: "#94a3b8", stop: BEAR, target: BULL, invalid: BEAR, ref: "#7dd3fc" };
@@ -14,7 +15,10 @@ const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16);
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 
 /** Phần tử scene của một mô hình (lớp tạm trên chart, bấm lại để tắt). */
-export function noteSceneItems(m: NoteModel): SceneItem[] {
+export function noteSceneItems(m: NoteModel, dates: readonly string[] = []): SceneItem[] {
+  // T-333: chỉ số nến của ngày (để cắt biên tại điểm chạm); không có danh sách nến -> vẽ nguyên đường.
+  const barAt = (d: string) => { let lo = 0, hi = dates.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (dates[mid] < d) lo = mid + 1; else hi = mid; } return lo; };
+  const shown = touchLabels(m.points);
   const c = m.dir === "bear" ? BEAR : BULL, pr = LABEL_PRIORITY.user;
   const out: SceneItem[] = [];
   for (const z of m.zones) out.push({ kind: "zone", t1: z.from, t2: z.to, top: z.high, bottom: z.low, fill: rgba(c, 0.08), stroke: rgba(c, 0.55), dash: [4, 3], label: { text: z.label, color: c, priority: pr } });
@@ -22,11 +26,12 @@ export function noteSceneItems(m: NoteModel): SceneItem[] {
   const sepa = m.source === "sepa";
   m.lines.forEach((l, k) => {
     const last = k === m.lines.length - 1;
-    out.push({ kind: "segment", a: { t: l.a.date, price: l.a.price }, b: { t: l.b.date, price: l.b.price }, color: sepa ? AMBER : LINE, width: sepa && last ? 2.2 : 1.5, ...(sepa && !last ? { dash: [5, 3] } : {}) });
+    for (const s of boundaryParts(l.label, { t: l.a.date, price: l.a.price }, { t: l.b.date, price: l.b.price }, m.points, barAt, (d) => d))
+      out.push({ kind: "segment", a: s.a, b: s.b, color: sepa ? AMBER : LINE, width: s.extended ? 1 : sepa && last ? 2.2 : 1.5, ...(s.extended ? { dash: [3, 3] } : sepa && !last ? { dash: [5, 3] } : {}) });
     if (m.connect === false && l.label) out.push({ kind: "text", t: l.b.date, price: l.b.price, dy: 14, label: { text: l.label, color: "#e2e8f0", priority: pr - 3 } });
   });
   if (m.connect !== false && m.points.length >= 2) out.push({ kind: "poly", points: m.points.map((p) => ({ t: p.date, price: p.price })), color: rgba(c, 0.9), width: 1.5 });
-  if (m.points.length) out.push({ kind: "poly", points: m.points.map((p) => ({ t: p.date, price: p.price })), color: "#e2e8f0", width: 0, nodeLabels: m.points.map((p) => p.label), nodeStyle: "halo" });
+  if (m.points.length) out.push({ kind: "poly", points: m.points.map((p) => ({ t: p.date, price: p.price })), color: "#e2e8f0", width: 0, nodeLabels: shown, nodeStyle: "halo", ...(hasTouch(m.points) ? { nodeDots: m.points.map(isInner) } : {}) });
   for (const l of m.levels) out.push({ kind: "hline", t1: m.window.to, t2: null, price: l.price, color: rgba(LEVEL_COLOR[l.kind], 0.85), dash: l.kind === "pivot" ? undefined : [4, 3], width: 1, label: { text: `${l.label} ${fmt(l.price)}`, color: LEVEL_COLOR[l.kind], priority: pr } });
   const anchor = m.points[0] ?? (m.zones[0] ? { date: m.zones[0].from, price: m.zones[0].high } : null);
   if (anchor) out.push({ kind: "note", t: anchor.date, price: anchor.price, text: `${m.sourceLabel} · ${m.title}`, color: "#f8fafc", dy: -16 });
@@ -41,15 +46,17 @@ export function notePrimitives(m: NoteModel, lastDate: string): DrawnPrimitive[]
   for (const l of m.lines) out.push({ ...base, toolType: "trendline", p1: { ...l.a }, p2: { ...l.b }, name: name(l.label) });
   for (const z of m.zones) out.push({ ...base, toolType: "rectangle", p1: { date: z.from, price: z.high }, p2: { date: z.to ?? lastDate, price: z.low }, name: name(z.label) });
   if (m.connect !== false && m.points.length >= 2) out.push({ ...base, toolType: "shape", kind: "brush", points: m.points.map((p) => ({ date: p.date, price: p.price })), name: name("đường giá") });
-  for (const p of m.points) out.push({ ...base, toolType: "shape", kind: "text", points: [{ date: p.date, price: p.price }], text: p.label, name: name(p.label) });
+  const shown = touchLabels(m.points);
+  m.points.forEach((p, k) => { if (shown[k]) out.push({ ...base, toolType: "shape", kind: "text", points: [{ date: p.date, price: p.price }], text: shown[k], name: name(shown[k]) }); });
   for (const l of m.levels.filter((x) => x.kind === "pivot" || x.kind === "stop")) out.push({ ...base, toolType: "shape", kind: "hray", points: [{ date: m.window.to, price: l.price }], name: name(l.label) });
   return out;
 }
 
 export interface Sketch {
   closes: [number, number][];
-  points: { x: number; y: number; label: string }[];
-  lines: [number, number, number, number][];
+  points: { x: number; y: number; label: string; inner?: boolean }[];
+  /** Phần tử thứ 5 (T-333): đoạn biên kéo thêm ngoài hai điểm chạm. */
+  lines: [number, number, number, number, boolean?][];
   zones: { x0: number; x1: number; y0: number; y1: number; label: string }[];
   levels: { y: number; label: string; kind: NoteLevel["kind"] }[];
   from: string; to: string;
@@ -88,8 +95,9 @@ export function actualSketch(m: NoteModel, bars: NoteBar[]): Sketch | null {
   return {
     closes,
     // CH3: điểm / đường trước nến đầu tiên Gateway gửi (VD đáy trước đà tăng của cốc dài) -> bỏ, không dồn về mép trái.
-    points: m.points.filter((p) => p.date >= bars[0][0]).map((p) => ({ x: X(p.date), y: Y(p.price), label: p.label })),
-    lines: m.lines.filter((l) => l.a.date >= bars[0][0]).map((l) => [X(l.a.date), Y(l.a.price), X(l.b.date), Y(l.b.price)]),
+    points: ((shown) => m.points.map((p, k) => ({ p, label: shown[k] })).filter((q) => q.p.date >= bars[0][0]).map((q) => ({ x: X(q.p.date), y: Y(q.p.price), label: q.label, ...(isInner(q.p) ? { inner: true } : {}) })))(touchLabels(m.points)),
+    lines: m.lines.filter((l) => l.a.date >= bars[0][0]).flatMap((l) => boundaryParts(l.label, { t: l.a.date, price: l.a.price }, { t: l.b.date, price: l.b.price }, m.points, (d) => idxOf(bars, d), (d) => d)
+      .map((s) => [X(s.a.t), Y(s.a.price), X(s.b.t), Y(s.b.price), ...(s.extended ? [true] : [])] as Sketch["lines"][number])),
     zones: m.zones.map((z) => ({ x0: X(z.from), x1: z.to ? X(z.to) : 1, y0: Math.max(0, Y(z.low)), y1: Math.min(1, Y(z.high)), label: z.label })),
     levels: m.levels.map((l) => ({ y: Y(l.price), label: `${l.label} ${fmt(l.price)}`, kind: l.kind })).filter((l) => inY(l.y)),
     from: win[0][0], to: win[win.length - 1][0], connect: m.connect !== false,

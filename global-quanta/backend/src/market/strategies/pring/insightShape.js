@@ -7,7 +7,7 @@ export function shapeOf(p) {
     type: p.type, label: p.label, dir: p.dir, role: p.role ?? null, stateLabel: p.stateLabel, state: p.state,
     family: p.family ?? null, bidirectional: Boolean(p.bidirectional), // T-066 PR2: nhãn "chưa rõ hướng" và họ cho bộ đối chiếu
     startDate: p.startDate, endDate: p.endDate,
-    points: (p.points ?? []).map((x) => ({ name: x.name, date: x.date, price: r2(x.price) })),
+    points: (p.points ?? []).map((x) => ({ name: x.name, date: x.date, price: r2(x.price), ...(typeof x.touch === "boolean" ? { touch: x.touch } : {}) })),
     lines: (p.lines ?? []).map((l) => ({ name: l.name, p0: r2(l.p0), p1: r2(l.p1), d0: l.d0, d1: l.d1 })),
     // T-063 PR2: thêm ngày xác nhận (vạch "Xác nhận"), mục tiêu 3×, đỉnh tam giác, đường cong — để vẽ đầy đủ như Bộ lọc.
     breakout: p.breakout ? { date: p.breakout.date, price: r2(p.breakout.price), confirmDate: p.breakout.confirmDate ?? null } : null,
